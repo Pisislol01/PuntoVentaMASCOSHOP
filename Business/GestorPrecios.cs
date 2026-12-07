@@ -23,7 +23,7 @@ namespace MASCOSHOP.Business
         {
             return modo switch
             {
-                ModoVenta.Cantidad => precio * cantidadOPrecio,
+                ModoVenta.Cantidad => GestorVentas.Redondear(precio * cantidadOPrecio),
                 ModoVenta.Precio => cantidadOPrecio,
                 _ => precio
             };

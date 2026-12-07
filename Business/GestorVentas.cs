@@ -15,29 +15,74 @@ namespace MASCOSHOP.Business
         {
             conexion = new ConexionDB();
         }
-        public void CrearVenta(Precios precios, decimal cantidad)
+        public Ventas ProcesarVenta(int id, decimal cantidad, DateTime fecha,
+            byte[] huellaArchivo = null, long? linea = null)
         {
-            Ventas Ventas = new Ventas()
+            ValidarEntrada(id, cantidad, fecha);
+            if ((huellaArchivo != null) != linea.HasValue ||
+                (huellaArchivo != null && (huellaArchivo.Length != 32 || linea.Value < 1)))
+                throw new InvalidOperationException("Identificador de importación inválido.");
+            return conexion.EnTransaccionVenta(tx =>
             {
-                ID = precios.ID,
-                Cantidad = cantidad,
-                Precio = cantidad * precios.PrecioVenta,
-                Ganancia = cantidad * (precios.PrecioVenta - precios.PrecioCompra),
-                Fecha = DateTime.Today
-            };
-            conexion.InsertVenta(Ventas);
+                if (huellaArchivo != null)
+                    conexion.ReservarLineaImportacion(tx, huellaArchivo, linea.Value);
+                var precios = ObtenerPreciosValidos(tx, id);
+                return Registrar(tx, precios, cantidad, fecha.Date);
+            });
         }
-        public void CrearVentaFecha(Precios precios, decimal cantidad, DateTime fecha)
+
+        public Ventas ProcesarVentaPorPrecio(int id, decimal importe, DateTime fecha)
         {
-            Ventas Ventas = new Ventas()
+            ValidarEntrada(id, importe, fecha);
+            return conexion.EnTransaccionVenta(tx =>
             {
-                ID = precios.ID,
-                Cantidad = cantidad,
-                Precio = cantidad * precios.PrecioVenta,
-                Ganancia = cantidad * (precios.PrecioVenta - precios.PrecioCompra),
-                Fecha = fecha
-            };
-            conexion.InsertVenta(Ventas);
+                var precios = ObtenerPreciosValidos(tx, id);
+                // El cliente paga el importe capturado. Se almacena la cantidad
+                // representable por el esquema vigente (dos decimales).
+                decimal cantidad = Redondear(importe / precios.PrecioVenta);
+                ValidarEntrada(id, cantidad, fecha);
+                return Registrar(tx, precios, cantidad, fecha.Date, importe);
+            });
+        }
+
+        internal const decimal MaximoDecimal = 99999999.99m;
+        internal static decimal Redondear(decimal valor) =>
+            Math.Round(valor, 2, MidpointRounding.AwayFromZero);
+
+        private static void ValidarEntrada(int id, decimal cantidad, DateTime fecha)
+        {
+            if (id <= 0) throw new InvalidOperationException("El ID debe ser mayor a cero.");
+            if (cantidad <= 0 || cantidad > MaximoDecimal)
+                throw new InvalidOperationException("La cantidad o importe debe ser positivo y caber en DECIMAL(10,2).");
+            if (cantidad != Redondear(cantidad))
+                throw new InvalidOperationException("Use como máximo dos decimales.");
+            if (fecha.Date > DateTime.Today)
+                throw new InvalidOperationException("No se permiten fechas futuras.");
+        }
+
+        private Precios ObtenerPreciosValidos(Microsoft.Data.SqlClient.SqlTransaction tx, int id)
+        {
+            var precios = conexion.LeerPreciosVenta(tx, id);
+            if (precios.PrecioVenta <= 0 || precios.PrecioCompra < 0)
+                throw new InvalidOperationException("El producto tiene precios inválidos.");
+            return precios;
+        }
+
+        private Ventas Registrar(Microsoft.Data.SqlClient.SqlTransaction tx, Precios precios,
+            decimal cantidad, DateTime fecha, decimal? importe = null)
+        {
+            decimal total = importe ?? Redondear(cantidad * precios.PrecioVenta);
+            decimal costo = Redondear(cantidad * precios.PrecioCompra);
+            decimal ganancia = total - costo;
+            if (total <= 0 || total > MaximoDecimal || Math.Abs(ganancia) > MaximoDecimal)
+                throw new InvalidOperationException("Importe o ganancia fuera del rango permitido.");
+            var gestorInv = new GestorInventario();
+            var inventario = gestorInv.AsegurarInventarioDisponible(conexion, tx, precios.ID, cantidad);
+            var venta = new Ventas { ID = precios.ID, Cantidad = cantidad,
+                Precio = total, Ganancia = ganancia, Fecha = fecha };
+            conexion.InsertarVentaTransaccional(tx, venta);
+            gestorInv.ActualizarInventarioVenta(conexion, tx, inventario, cantidad);
+            return venta;
         }
         public Ventas ObtenerTotalVentasCancelar(int idProducto, decimal cantidad)
         {

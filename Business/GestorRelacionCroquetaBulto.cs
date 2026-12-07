@@ -14,27 +14,31 @@ namespace MASCOSHOP.Business
         {
             conexion = new ConexionDB();
         }
-        public void ConvertirBultoACroquetas(Inventario inventarioCroqueta)
+        public void ConvertirBultoACroquetas(ConexionDB db,
+            Microsoft.Data.SqlClient.SqlTransaction tx, Inventario croqueta, decimal cantidad)
         {
-            var rcb = new List<RelacionCroquetaBulto>();
-            rcb = conexion.SelectRelacionCroquetaBultoIDCroqueta(inventarioCroqueta.ID);
-            if (rcb.Count > 0)
+            // Conserva la prioridad original: primero los bultos de mayor peso.
+            foreach (var relacion in db.LeerRelacionesVenta(tx, croqueta.ID))
             {
-                foreach (var relaciones in rcb)
-                {
-                    var inventarioBulto = conexion.SelectInventarioID2(relaciones.IDBulto);
-                    if (inventarioBulto.Existencia > 0)
-                    {
-                        inventarioBulto.Compra -= 1;
-                        inventarioBulto.Existencia -= 1;
-                        conexion.UpddateInventarioID(inventarioBulto);
-                        inventarioCroqueta.Compra += relaciones.KilosBultos;
-                        inventarioCroqueta.Existencia += relaciones.KilosBultos;
-                        conexion.UpddateInventarioID(inventarioCroqueta);
-                        return;
-                    }
-                }
+                if (croqueta.Existencia >= cantidad) break;
+                if (relacion.IDBulto == croqueta.ID || relacion.KilosBultos <= 0)
+                    throw new InvalidOperationException("Relación croqueta-bulto inválida.");
+                var bulto = db.LeerInventarioVenta(tx, relacion.IDBulto);
+                if (bulto.Existencia < 0)
+                    throw new InvalidOperationException("El inventario del bulto tiene existencia negativa.");
+                decimal disponibles = Math.Floor(bulto.Existencia);
+                decimal necesarios = Math.Ceiling((cantidad - croqueta.Existencia) / relacion.KilosBultos);
+                decimal abrir = Math.Min(disponibles, necesarios);
+                if (abrir == 0) continue;
+                decimal kilos = abrir * relacion.KilosBultos;
+                bulto.Compra -= abrir;
+                bulto.Existencia -= abrir;
+                db.GuardarInventarioVenta(tx, bulto);
+                croqueta.Compra += kilos;
+                croqueta.Existencia += kilos;
             }
+            // Si no alcanza, GestorInventario lanza y revierte también los bultos.
+            // La croqueta se guarda una sola vez al descontar la venta.
         }
         public void AgregarRelacionCroquetasBulto(int iDCroqueta, int idBulto, decimal kilosBulto)
         {
@@ -42,6 +46,8 @@ namespace MASCOSHOP.Business
             {
                 throw new InvalidOperationException("No se puede relacionar un producto con sí mismo.");
             }
+            if (kilosBulto <= 0 || kilosBulto > GestorVentas.MaximoDecimal || kilosBulto != GestorVentas.Redondear(kilosBulto))
+                throw new InvalidOperationException("Los kilos por bulto deben ser positivos y tener máximo dos decimales.");
             var relacion = new RelacionCroquetaBulto
             {
                 IDCroqueta = iDCroqueta,

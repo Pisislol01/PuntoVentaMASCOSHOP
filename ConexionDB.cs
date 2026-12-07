@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using MASCOSHOP.DTO;
 namespace MASCOSHOP
 {
-    class ConexionDB
+    partial class ConexionDB
     {
         SqlConnection cn;
         SqlCommand cmd;
@@ -284,37 +284,6 @@ namespace MASCOSHOP
             {
                 throw new InvalidOperationException(
                     $"Error SQL al leer inventario para ID={idProducto}: {ex.Message}", ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public void InsertVenta(Ventas venta)
-        {
-            try
-            {
-                AbrirConexion();
-                using (var cmd = new SqlCommand(
-                    "INSERT INTO Ventas (ID, Cantidad, Precio, Ganancia, Fecha, TimeStampUltimaModificacion) " +
-                    "VALUES (@ID,@Cantidad,@Precio,@Ganancia,@Fecha,@Modificado)", cn))
-                {
-                    cmd.Parameters.AddWithValue("@ID", venta.ID);
-                    cmd.Parameters.AddWithValue("@Cantidad", venta.Cantidad);
-                    cmd.Parameters.AddWithValue("@Precio", venta.Precio);
-                    cmd.Parameters.AddWithValue("@Ganancia", venta.Ganancia);
-                    cmd.Parameters.AddWithValue("@Fecha", venta.Fecha);
-                    cmd.Parameters.AddWithValue("@Modificado", DateTime.Now);
-
-                    int filas = cmd.ExecuteNonQuery();
-                    if (filas != 1)
-                        throw new InvalidOperationException("No se insertó ninguna fila al registrar la venta.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                // relanzamos con más contexto
-                throw new InvalidOperationException($"Error SQL al insertar la venta (ID={venta.ID}): {ex.Message}", ex);
             }
             finally
             {

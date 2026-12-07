@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -245,7 +246,7 @@ namespace MASCOSHOP
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al leer el archivo: " + ex.Message);
+                MessageBox.Show("No se pudo completar la importación: " + ex.Message);
             }
         }
         private void LimpiarCampos()
@@ -290,7 +291,8 @@ namespace MASCOSHOP
                 throw new InvalidOperationException(
                     $"La Cantidad={textBox3.Text} esta vacia");
             }
-            if (!decimal.TryParse(textBox3.Text, out decimal decimalValidar))
+            if (!decimal.TryParse(textBox3.Text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+                CultureInfo.CurrentCulture, out decimal decimalValidar))
             {
                 throw new InvalidOperationException(
                     $"La Cantidad={textBox3.Text} es incorrecta");
@@ -310,7 +312,8 @@ namespace MASCOSHOP
                 throw new InvalidOperationException(
                     $"La Cantidad={textBox3.Text} esta vacia");
             }
-            if (!decimal.TryParse(textBox3.Text, out decimal decimalValidar))
+            if (!decimal.TryParse(textBox3.Text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+                CultureInfo.CurrentCulture, out decimal decimalValidar))
             {
                 throw new InvalidOperationException(
                     $"La Cantidad={textBox3.Text} es incorrecta");
@@ -319,28 +322,13 @@ namespace MASCOSHOP
         }
         private void ProcesarVenta(int idProducto, decimal cantidad)
         {
-            var gestorProd = new GestorProductos();
-            gestorProd.VerificarExistenciaProducto(idProducto);
-
-            var gestorInv = new GestorInventario();
-            var inventario = gestorInv.AsegurarInventarioDisponible(idProducto, cantidad);
-
-            var gestorPre = new GestorPrecios();
-            var precios = gestorPre.ObtenerPrecios(idProducto);
-
-            var gestorVen = new GestorVentas();
-            gestorVen.CrearVenta(precios, cantidad);
-
-            gestorInv.ActualizarInventarioVenta(inventario, cantidad);
-
-            MessageBox.Show("Venta registrada con éxito.");
+            var venta = new GestorVentas().ProcesarVenta(idProducto, cantidad, DateTime.Today);
+            MessageBox.Show($"Venta registrada con éxito. Total: {venta.Precio:C}.");
         }
         private void ProcesarVentaPrecio(int idProducto, decimal precio)
         {
-            var gestorPre = new GestorPrecios();
-            var precios = gestorPre.ObtenerPrecios(idProducto);
-            decimal cantidad = gestorPre.CalcularCantidadDesdePrecio(precio, precios.PrecioVenta);
-            ProcesarVenta(idProducto, cantidad);
+            var venta = new GestorVentas().ProcesarVentaPorPrecio(idProducto, precio, DateTime.Today);
+            MessageBox.Show($"Venta registrada con éxito. Cantidad: {venta.Cantidad:0.00}. Total: {venta.Precio:C}.");
         }
 
         private void bRelacionCroquetaBulto_Click(object sender, EventArgs e)
