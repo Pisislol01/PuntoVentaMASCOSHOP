@@ -42,7 +42,6 @@ namespace MASCOSHOP
                 if (RBCantidad.Checked == true)
                 {
                     ProcesarVenta(intValidar, decimalValidar);
-                    textBox1.Select();
                 }
                 else if (RBPrecio.Checked == true)
                 {
@@ -69,6 +68,7 @@ namespace MASCOSHOP
             finally
             {
                 LimpiarCampos();
+                textBox1.Select();
             }
 
         }
