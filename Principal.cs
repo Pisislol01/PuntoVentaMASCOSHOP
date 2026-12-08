@@ -68,6 +68,7 @@ namespace MASCOSHOP
             finally
             {
                 LimpiarCampos();
+                textBox1.Select();
             }
 
         }
