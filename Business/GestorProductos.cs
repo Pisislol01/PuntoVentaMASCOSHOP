@@ -1,21 +1,19 @@
 ﻿using MASCOSHOP.DTO;
-using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace MASCOSHOP.Business
 {
     internal class GestorProductos
     {
         private readonly ConexionDB conexion;
-        public GestorProductos()
+        public GestorProductos() : this(new ConexionDB()) { }
+
+        internal GestorProductos(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
+
         public void VerificarExistenciaProducto(int idProducto)
         {
             conexion.SelectProductoId(idProducto);
@@ -36,14 +34,33 @@ namespace MASCOSHOP.Business
         {
             return conexion.BuscarSubCategoria();
         }
-        public int ObtenerIdNuevoProducto()
+
+        public int DarDeAlta(string categoria, string subcategoria, string nombre,
+            int cantidad, decimal compra, decimal venta)
         {
-            return conexion.ObtenerIdNuevoProducto();
+            ValidarTexto(categoria, "Categoría");
+            ValidarTexto(subcategoria, "Subcategoría");
+            ValidarTexto(nombre, "Producto");
+            if (cantidad <= 0 || cantidad > GestorVentas.MaximoDecimal)
+                throw new InvalidOperationException("La cantidad inicial debe estar entre 1 y 99,999,999.");
+
+            return conexion.InsertarProductoCompleto(categoria, subcategoria, nombre, cantidad,
+                ValidarPrecio(compra, "compra"), ValidarPrecio(venta, "venta"));
         }
-        public void AgregarProductoNuevo(Productos producto)
+
+        private static void ValidarTexto(string valor, string campo)
         {
-            conexion.InsertProducto(producto);
+            if (string.IsNullOrWhiteSpace(valor) || valor.Length > 255)
+                throw new InvalidOperationException($"{campo} requiere entre 1 y 255 caracteres.");
+        }
+
+        private static decimal ValidarPrecio(decimal valor, string tipo)
+        {
+            // Conservar el redondeo de DECIMAL(10,2) sin permitir que un precio positivo quede en cero.
+            var precio = GestorVentas.Redondear(valor);
+            if (precio <= 0 || valor > GestorVentas.MaximoDecimal)
+                throw new InvalidOperationException($"El precio de {tipo} debe ser positivo al redondear a centavos y no exceder 99,999,999.99.");
+            return precio;
         }
     }
-
 }

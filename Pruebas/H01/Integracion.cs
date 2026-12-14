@@ -24,7 +24,7 @@ internal static partial class Integracion
         }
     }
 
-    internal static void Ejecutar(string instancia)
+    internal static void Ejecutar(string instancia, bool temporal = false)
     {
         var cadena = new SqlConnectionStringBuilder
         {
@@ -44,6 +44,15 @@ internal static partial class Integracion
                 THROW 51004, N'Aplique las migraciones de CSV y H01 antes de probar.', 1;
             """, db);
         esquema.ExecuteNonQuery();
+
+        if (temporal)
+        {
+            const string prefijo = @"(localdb)\H01_";
+            if (!instancia.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) ||
+                !Guid.TryParseExact(instancia.Substring(prefijo.Length), "N", out _))
+                throw new InvalidOperationException("Las pruebas de esquema requieren la instancia desechable.");
+            ProbarAltas(db, cadena);
+        }
 
         int id = Random.Shared.Next(100000000, 200000000);
         byte[] huella = RandomNumberGenerator.GetBytes(32);

@@ -15,6 +15,7 @@ internal static class Program
         {
             ProbarReglas();
             if (args is ["--sql", var instancia]) Integracion.Ejecutar(instancia);
+            else if (args is ["--localdb-temporal", var temporal]) Integracion.Ejecutar(temporal, true);
             else if (args.Length != 0) throw new ArgumentException("Uso: H01 [--sql instancia]");
             else Console.WriteLine("Solo pruebas locales. Integración SQL pendiente.");
             return 0;
@@ -51,6 +52,17 @@ internal static class Program
         Rechazar(() => entradas.AgregarProductoInventario(42, 0), "positiva", "T13 cantidad cero");
         Rechazar(() => entradas.AgregarProductoInventario(42, -1), "positiva", "T13 cantidad negativa");
         Rechazar(() => entradas.AgregarProductoInventario(42, 100000000m), "exceder", "T13 cantidad fuera de rango");
+
+        var productos = new GestorProductos(new ConexionDB(string.Empty));
+        int Alta(int cantidad = 1, decimal compra = 1, decimal venta = 2, string nombre = "A") =>
+            productos.DarDeAlta("Gato", "Alimento", nombre, cantidad, compra, venta);
+        Rechazar(() => Alta(0), "cantidad", "T11 cantidad cero");
+        Rechazar(() => Alta(100000000), "cantidad", "T11 cantidad fuera de rango");
+        Rechazar(() => Alta(compra: 0.001m), "compra", "T11 compra que quedaría en cero");
+        Rechazar(() => Alta(venta: 0.001m), "venta", "T11 venta que quedaría en cero");
+        Rechazar(() => Alta(venta: 100000000m), "venta", "T11 precio fuera de rango");
+        Rechazar(() => Alta(nombre: new string('a', 256)), "Producto", "T11 nombre largo");
+        Rechazar(() => Alta(nombre: "   "), "Producto", "T11 nombre vacío");
 
         var fecha = new DateTime(2026, 12, 5);
         var alta = fecha.AddHours(23).AddMinutes(59);

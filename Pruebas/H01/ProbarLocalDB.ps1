@@ -26,7 +26,7 @@ try {
                             'Migracion_CancelacionVentas.sql', 'Migracion_CancelacionVentas.sql')) {
         Invoke-H01Lote MASCOSHOP_Pruebas (Get-Content -Raw -Encoding UTF8 -LiteralPath "$raiz\Respaldo\$archivo")
     }
-    dotnet run --project "$PSScriptRoot\H01.csproj" -c Release -- --sql $servidor
+    dotnet run --project "$PSScriptRoot\H01.csproj" -c Release -- --localdb-temporal $servidor
     if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas H01.' }
 } finally {
     # Esta instancia temporal es exclusiva de la ejecución actual.
