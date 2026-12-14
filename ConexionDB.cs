@@ -11,96 +11,16 @@ namespace MASCOSHOP
     {
         SqlConnection cn;
         SqlCommand cmd;
+        internal ConexionDB(string cadenaConexion)
+        {
+            cn = new SqlConnection(cadenaConexion);
+        }
+
         public ConexionDB()
         {
             cn = new SqlConnection("Data Source=LAPTOP-MGB6AQEI;Initial Catalog=MASCOSHOP;Integrated Security=True;Connect Timeout=30;Encrypt=False;TrustServerCertificate=False;ApplicationIntent=ReadWrite;MultiSubnetFailover=False");
             //cn = new SqlConnection("Data Source=LAPTOP-MGB6AQEI;Initial Catalog=MASCOSHOP_Pruebas;Integrated Security=True;Connect Timeout=30;Encrypt=False;TrustServerCertificate=False;ApplicationIntent=ReadWrite;MultiSubnetFailover=False");
             //cn = new SqlConnection("Data Source=(local)\\SQLEXPRESS;Initial Catalog=MASCOSHOP;Integrated Security=True;Pooling=False;Encrypt=True;TrustServerCertificate=True");
-        }
-        public void DeleteVentasPorIdCantidadFecha(Ventas vta)
-        {
-            try
-            {
-                AbrirConexion();
-
-                using var cmd = new SqlCommand(@"
-            DELETE
-              FROM Ventas
-             WHERE ID       = @ID
-               AND Cantidad = @Cantidad
-               AND Fecha    = @Fecha", cn);
-
-                // Parámetros para evitar inyección y formateos incorrectos
-                cmd.Parameters.AddWithValue("@ID", vta.ID);
-                cmd.Parameters.AddWithValue("@Cantidad", vta.Cantidad);
-                cmd.Parameters.AddWithValue("@Fecha", vta.Fecha.Date);
-
-                int filasAfectadas = cmd.ExecuteNonQuery();
-                if (filasAfectadas < 1)
-                {
-                    throw new InvalidOperationException(
-                        $"No se encontró ninguna venta para ID={vta.ID}, Cantidad={vta.Cantidad}, Fecha={vta.Fecha:yyyy-MM-dd}.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException(
-                    $"Error SQL al eliminar ventas para ID={vta.ID}, Cantidad={vta.Cantidad}, Fecha={vta.Fecha:yyyy-MM-dd}: {ex.Message}", ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public void ObtenerTotalVentasCancelar(Ventas vta)
-        {
-            try
-            {
-                AbrirConexion();
-
-                using var cmd = new SqlCommand(@"
-            SELECT 
-                SUM(Cantidad)   AS TotalCantidad,
-                SUM(Precio)     AS TotalPrecio,
-                SUM(Ganancia)   AS TotalGanancia,
-                count(*)        AS TotalRegistros
-              FROM Ventas
-             WHERE ID       = @ID
-               AND Cantidad = @Cantidad
-               AND Fecha    = @Fecha", cn);
-
-                cmd.Parameters.AddWithValue("@ID", vta.ID);
-                cmd.Parameters.AddWithValue("@Cantidad", vta.Cantidad);
-                cmd.Parameters.AddWithValue("@Fecha", vta.Fecha.Date);
-
-                using var reader = cmd.ExecuteReader();
-                if (!reader.Read())
-                {
-                    // (No debería ocurrir porque SUM siempre devuelve fila, pero lo contemplamos)
-                    throw new InvalidOperationException(
-                        $"No hay ventas para ID={vta.ID}, cantidad={vta.Cantidad}, fecha={vta.Fecha:yyyy-MM-dd}.");
-                }
-                // Si SUM devuelve NULL significa que no hay registros coincidentes
-                if (reader.IsDBNull(0))
-                {
-                    throw new InvalidOperationException(
-                        $"No hay ventas para ID={vta.ID}, cantidad={vta.Cantidad}, fecha={vta.Fecha:yyyy-MM-dd}.");
-                }
-                // Mapea los totales leídos
-                vta.Cantidad = reader.GetDecimal(0);
-                vta.Precio = reader.GetDecimal(1);
-                vta.Ganancia = reader.GetDecimal(2);
-                vta.ID = reader.GetInt32(3);
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException(
-                    $"Error SQL al obtener totales de ventas para ID={vta.ID}, cantidad={vta.Cantidad}, fecha={vta.Fecha:yyyy-MM-dd}: {ex.Message}", ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
         }
         public Ventas SelectVentasTotalFecha(DateTime fecha)
         {

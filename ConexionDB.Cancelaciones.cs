@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using Microsoft.Data.SqlClient;
+using MASCOSHOP.DTO;
+
+namespace MASCOSHOP
+{
+    partial class ConexionDB
+    {
+        private const string ColumnasVenta = """
+            VentaId, ID, Cantidad, Precio, Ganancia, Fecha, TimeStampAlta, TimeStampUltimaModificacion
+            """;
+
+        private const string VentasPorFolio = $"""
+            SELECT {ColumnasVenta} FROM dbo.VentasCanceladas WHERE Folio = @Folio ORDER BY VentaId;
+            """;
+
+        internal List<VentaParaCancelar> ConsultarCancelacion(int id, decimal cantidad,
+            DateTime fecha, SqlTransaction tx = null)
+        {
+            // La vista previa libera la conexión antes de pedir confirmación al operador.
+            using var lectura = tx == null ? new SqlConnection(cn.ConnectionString) : null;
+            lectura?.Open();
+            string bloqueo = tx == null ? "" : "WITH (UPDLOCK, HOLDLOCK)";
+            using var cmd = new SqlCommand($"""
+                SELECT {ColumnasVenta} FROM dbo.Ventas {bloqueo}
+                WHERE ID = @ID AND Fecha = @Fecha AND Cantidad = @Cantidad
+                ORDER BY VentaId;
+                """, tx?.Connection ?? lectura, tx);
+            cmd.Parameters.Add("@ID", SqlDbType.Int).Value = id;
+            cmd.Parameters.Add("@Fecha", SqlDbType.Date).Value = fecha;
+            DecimalVenta(cmd, "@Cantidad", cantidad);
+            try
+            {
+                return LeerFilasCancelacion(cmd);
+            }
+            catch (SqlException ex) when (ex.Number == 207 || ex.Number == 208)
+            {
+                throw new InvalidOperationException(
+                    "Verifique el esquema y la migración Respaldo/Migracion_CancelacionVentas.sql.", ex);
+            }
+        }
+
+        internal List<VentaParaCancelar> ArchivarVentas(SqlTransaction tx, CancelacionVenta solicitud)
+        {
+            // El TVP limita el DELETE a las claves confirmadas, sin un parámetro por fila.
+            using var claves = new DataTable();
+            claves.Columns.Add("VentaId", typeof(long));
+            foreach (var venta in solicitud.Ventas) claves.Rows.Add(venta.VentaId);
+
+            using var cmd = ComandoVenta(tx, $"""
+                DELETE v
+                OUTPUT @Folio, DELETED.VentaId, DELETED.ID, DELETED.Cantidad, DELETED.Precio,
+                       DELETED.Ganancia, DELETED.Fecha, DELETED.TimeStampAlta, DELETED.TimeStampUltimaModificacion
+                  INTO dbo.VentasCanceladas (Folio, {ColumnasVenta})
+                FROM dbo.Ventas AS v INNER JOIN @Claves AS c ON c.VentaId = v.VentaId;
+
+                {VentasPorFolio}
+                """);
+            var p = cmd.Parameters.Add("@Claves", SqlDbType.Structured);
+            p.TypeName = "dbo.IdsVentaCancelacion";
+            p.Value = claves;
+            cmd.Parameters.Add("@Folio", SqlDbType.UniqueIdentifier).Value = solicitud.Folio;
+            return LeerFilasCancelacion(cmd);
+        }
+
+        internal bool CancelacionConfirmada(CancelacionVenta solicitud)
+        {
+            try
+            {
+                using var db = new SqlConnection(cn.ConnectionString);
+                db.Open();
+                using var cmd = new SqlCommand(VentasPorFolio, db);
+                cmd.Parameters.Add("@Folio", SqlDbType.UniqueIdentifier).Value = solicitud.Folio;
+                return solicitud.Ventas.SequenceEqual(LeerFilasCancelacion(cmd));
+            }
+            catch (Exception ex) when (ex is SqlException or InvalidOperationException or TimeoutException)
+            {
+                // Sin evidencia de todo el folio se conserva el resultado incierto del COMMIT.
+                return false;
+            }
+        }
+
+        private static List<VentaParaCancelar> LeerFilasCancelacion(SqlCommand cmd)
+        {
+            using var r = cmd.ExecuteReader();
+            var filas = new List<VentaParaCancelar>();
+            while (r.Read())
+            {
+                filas.Add(new VentaParaCancelar(r.GetInt64(0), r.GetInt32(1), r.GetDecimal(2),
+                    r.GetDecimal(3), r.GetDecimal(4), r.GetDateTime(5), r.GetDateTime(6), r.GetDateTime(7)));
+            }
+            return filas;
+        }
+    }
+}

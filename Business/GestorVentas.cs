@@ -11,9 +11,11 @@ namespace MASCOSHOP.Business
     internal class GestorVentas
     {
         private readonly ConexionDB conexion;
-        public GestorVentas()
+        public GestorVentas() : this(new ConexionDB()) { }
+
+        internal GestorVentas(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
         public Ventas ProcesarVenta(int id, decimal cantidad, DateTime fecha,
             byte[] huellaArchivo = null, long? linea = null)
@@ -84,28 +86,39 @@ namespace MASCOSHOP.Business
             gestorInv.ActualizarInventarioVenta(conexion, tx, inventario, cantidad);
             return venta;
         }
-        public Ventas ObtenerTotalVentasCancelar(int idProducto, decimal cantidad)
+        public CancelacionVenta PrepararCancelacion(int idProducto, decimal cantidad)
         {
-            Ventas ventas = new Ventas()
-            {
-                ID = idProducto,
-                Cantidad = cantidad,
-                Fecha = DateTime.Today
-            };
-            conexion.ObtenerTotalVentasCancelar(ventas);
-            return ventas;
+            var fecha = DateTime.Today;
+            ValidarEntrada(idProducto, cantidad, fecha);
+            return new CancelacionVenta(conexion.ConsultarCancelacion(idProducto, cantidad, fecha));
         }
-        public void EliminarVentasPorIdCantidadFecha(int idProducto, decimal cantidad)
-        {
-            Ventas ventas = new Ventas()
-            {
-                ID = idProducto,
-                Cantidad = cantidad,
-                Fecha = DateTime.Today
-            };
-            conexion.DeleteVentasPorIdCantidadFecha(ventas);
 
+        public void ConfirmarCancelacion(CancelacionVenta solicitud)
+        {
+            // El diálogo ya se cerró. Mismo orden de bloqueo que una venta normal.
+            try
+            {
+                conexion.EnTransaccionVenta(tx =>
+                {
+                    var inventario = conexion.LeerInventarioVenta(tx, solicitud.IdProducto);
+                    var actuales = conexion.ConsultarCancelacion(solicitud.IdProducto,
+                        solicitud.CantidadUnitaria, solicitud.Fecha, tx);
+                    solicitud.ValidarCoincidencias(actuales);
+
+                    var revertidas = conexion.ArchivarVentas(tx, solicitud);
+                    solicitud.ValidarCoincidencias(revertidas);
+                    GestorInventario.ReponerCancelacion(inventario, revertidas.Sum(v => v.Cantidad));
+                    conexion.GuardarInventarioVenta(tx, inventario);
+                    return solicitud.Folio;
+                }, solicitud.Folio);
+            }
+            catch (CancelacionInciertaException)
+            {
+                // Solo lectura, en otra conexión. Nunca reenviar la escritura tras perder el acuse.
+                if (!conexion.CancelacionConfirmada(solicitud)) throw;
+            }
         }
+
         public Ventas ObtenerVentasPorFecha(DateTime fecha)
         {
             return conexion.SelectVentasTotalFecha(fecha);

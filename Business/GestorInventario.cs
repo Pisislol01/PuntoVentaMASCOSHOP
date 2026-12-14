@@ -47,13 +47,17 @@ namespace MASCOSHOP.Business
             conexion.UpddateInventarioID2(inventario);
 
         }
-        public void ActualizarInventarioCancelarVenta(int idProducto, decimal cantidadTotal)
+        internal static void ReponerCancelacion(Inventario inventario, decimal cantidad)
         {
-            var inventario = conexion.SelectInventarioID2(idProducto);
-            inventario.Venta -= cantidadTotal;
-            inventario.Existencia += cantidadTotal;
-            conexion.UpddateInventarioID2(inventario);
+            if (cantidad <= 0 || inventario.Venta < cantidad)
+                throw new InvalidOperationException("La venta acumulada en inventario no cubre la cancelación. Revise el saldo.");
+            if (inventario.Existencia + cantidad > GestorVentas.MaximoDecimal)
+                throw new InvalidOperationException("La reposición excede la capacidad del inventario.");
+
+            inventario.Venta -= cantidad;
+            inventario.Existencia += cantidad;
         }
+
         public void AgregarInventarioNuevo(int idProducto, int numeroProductosComprados)
         {
             conexion.InsertInventario(idProducto, numeroProductosComprados);
