@@ -1,6 +1,6 @@
 # H01 y H02 · Cancelación de ventas
 
-Referencia de GitHub `d926b05`. Se conserva la decisión del propietario de cancelar **únicamente el grupo completo del día con el mismo producto y cantidad**. Se incluyen las ventas por importe que coincidan en cantidad y las ventas importadas para ese día. La caja no permite elegir fechas pasadas.
+Referencia de GitHub `b92b611`. Se conserva la decisión del propietario de cancelar **únicamente el grupo completo del día con el mismo producto y cantidad**. Se incluyen las ventas por importe que coincidan en cantidad y las ventas importadas para ese día. La caja no permite elegir fechas pasadas.
 
 ## Operación y registro
 
@@ -12,11 +12,21 @@ Referencia de GitHub `d926b05`. Se conserva la decisión del propietario de canc
 
 ## Estructura y compatibilidad
 
-- H01 agrega `dbo.Ventas.VentaId` como bigint IDENTITY único sin renumerar productos, el índice de búsqueda y el tipo de tabla `dbo.IdsVentaCancelacion`. Las cancelaciones anteriores siguen en `dbo.VentasCanceladas`. No se reinserta el histórico ni se inventan motivos.
+- H01 agrega `dbo.Ventas.VentaId` como bigint IDENTITY único sin renumerar productos, el índice de búsqueda y el tipo de tabla `dbo.IdsVentaCancelacion`.
 - H02 conserva los originales en `dbo.Ventas`. La clave primaria de `dbo.ReversionesVenta` es `VentaId` y referencia la venta. Cada grupo comparte folio, fecha del servidor, motivo y operador.
 - La vista `dbo.VentasNetas` excluye las ventas revertidas. Caja, corte, ganancias, detalle y vista previa la consultan. Se quitan los importes y márgenes originales, incluso negativos, sin recalcular a precios actuales. Revisar cualquier reporte externo que sume `dbo.Ventas` directamente porque mostraría cifras brutas.
 - Para cancelar se requiere ejecución y referencia sobre el tipo, lectura de ventas y vista neta, lectura e inserción de reversiones y lectura y actualización de inventario. Ya no se necesita borrar ventas.
 - No usar `Respaldo/Ambientar tablas de pruebas.txt`. Su operación histórica vacía y recarga tablas sin trasladar las reversiones. Ahora se detiene antes de vaciar tablas si detecta H02.
+
+## Retiro del archivo anterior en pruebas
+
+Las instalaciones nuevas solo necesitan las migraciones CSV, H01 y H02. Ninguna crea ni exige la tabla anterior. Aplicar las migraciones normales a una base existente conserva sus datos.
+
+Si la base de pruebas aún tiene `dbo.VentasCanceladas` con datos descartables, cerrar las cajas y seleccionar `MASCOSHOP_Pruebas` en SSMS. Con H02 ya instalado, ejecutar completo [Retirar_VentasCanceladas_Pruebas.sql](Respaldo/Retirar_VentasCanceladas_Pruebas.sql). Si falta H02, aplicarlo primero según el orden indicado abajo.
+
+**Este paso elimina la tabla anterior con todas sus filas sin migrarlas.** No usarlo para históricos que deban conservarse. El script comprueba el catálogo, la presencia de H02, la clave y columnas del archivo anterior y las dependencias registradas en SQL Server. Si la tabla ya no existe, termina sin cambios. Los reportes externos o el SQL dinámico pueden requerir revisión independiente.
+
+La prueba en LocalDB comprueba la instalación sin la tabla, el rechazo ante una vista dependiente y el retiro repetido con datos sintéticos. Reaplicar H01 y H02 no vuelve a crear la tabla. La opción `--sql` no ejecuta el retiro.
 
 ## Resultado incierto
 
@@ -28,9 +38,6 @@ SELECT r.Folio, v.VentaId, v.ID, v.Fecha, v.Cantidad, v.Precio, v.Ganancia,
        r.FechaCancelacion, r.Motivo, r.Operador, r.UsuarioSql
 FROM dbo.ReversionesVenta r JOIN dbo.Ventas v ON v.VentaId = r.VentaId
 WHERE r.Folio = @Folio ORDER BY v.VentaId;
-
--- Solo para folios anteriores a H02
-SELECT * FROM dbo.VentasCanceladas WHERE Folio = @Folio ORDER BY VentaId;
 ```
 
 Si coinciden todas las filas se confirmaron juntos el grupo y la reposición. Ante una consulta fallida, vacía o distinta, comprobar que terminó la transacción y revisar ventas e inventario con el responsable antes de repetir.
