@@ -1,0 +1,32 @@
+name: H01 - Cancelación en MASCOSHOP_Pruebas
+on:
+  push:
+    branches: [MASCOSHOP-v2]
+    paths:
+      - '.github/workflows/h01.yml'
+      - 'Pruebas/H01/**'
+      - 'Respaldo/Migracion_CancelacionVentas.sql'
+      - 'ConexionDB*.cs'
+      - 'DTO/CancelacionVenta.cs'
+      - 'Business/GestorVentas.cs'
+      - 'Business/GestorInventario.cs'
+      - 'ConfirmarCancelacion.cs'
+      - 'Principal.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  integracion:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Probar cancelaciones con SQL Server LocalDB y datos sintéticos
+        shell: powershell
+        run: .\Pruebas\H01\ProbarLocalDB.ps1
