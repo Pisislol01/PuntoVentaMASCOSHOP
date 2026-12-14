@@ -50,4 +50,4 @@ Antes de probar la interfaz verificar que la conexión activa en `ConexionDB.cs`
 
 ## Alcance del despliegue
 
-La migración está limitada a pruebas. El despliegue en producción y la integración a `master` quedan pendientes de validación y autorización. No mezclar cajas antiguas y actualizadas. No reiniciar la identidad de ventas ni borrar el archivo de cancelaciones. Si se suspende el piloto, deshabilitar las cancelaciones y conservar las tablas para conciliar. La entrada manual de inventario aún puede sobrescribir un saldo leído antes de una cancelación (H03). Evitarla en paralelo hasta corregir ese flujo por separado.
+El script de migración H01 está limitado a pruebas. No reiniciar la identidad de ventas ni borrar el archivo de cancelaciones. Si se suspende el piloto, deshabilitar las cancelaciones y conservar las tablas para conciliar. La [corrección H03](CAMBIOS_VENTAS.md) protege las entradas simultáneas con una cancelación. Actualizar todas las cajas antes de operar en paralelo.

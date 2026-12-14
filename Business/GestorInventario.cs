@@ -1,22 +1,18 @@
 ﻿using MASCOSHOP.DTO;
-using Microsoft.IdentityModel.Tokens;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Serialization;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace MASCOSHOP.Business
 {
     internal class GestorInventario
     {
         private readonly ConexionDB conexion;
-        public GestorInventario()
+        public GestorInventario() : this(new ConexionDB()) { }
+
+        internal GestorInventario(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
+
         public Inventario AsegurarInventarioDisponible(ConexionDB db,
             Microsoft.Data.SqlClient.SqlTransaction tx, int idProducto, decimal cantidad)
         {
@@ -39,14 +35,16 @@ namespace MASCOSHOP.Business
             inventario.Existencia -= cantidad;
             db.GuardarInventarioVenta(tx, inventario);
         }
-        public void AgregarProductoInventario(int idproducto, decimal cantidad)
+        public void AgregarProductoInventario(int idProducto, decimal cantidad)
         {
-            var inventario = conexion.SelectInventarioID2(idproducto);
-            inventario.Compra += cantidad;
-            inventario.Existencia += cantidad;
-            conexion.UpddateInventarioID2(inventario);
+            if (idProducto <= 0)
+                throw new InvalidOperationException("El ID debe ser mayor a cero.");
+            if (cantidad <= 0 || cantidad > GestorVentas.MaximoDecimal)
+                throw new InvalidOperationException("La cantidad debe ser positiva y no exceder 99,999,999.99.");
 
+            conexion.EnTransaccionInventario(tx => conexion.SumarEntradaInventario(tx, idProducto, cantidad));
         }
+
         internal static void ReponerCancelacion(Inventario inventario, decimal cantidad)
         {
             if (cantidad <= 0 || inventario.Venta < cantidad)

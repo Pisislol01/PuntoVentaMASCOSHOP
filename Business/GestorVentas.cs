@@ -24,7 +24,7 @@ namespace MASCOSHOP.Business
             if ((huellaArchivo != null) != linea.HasValue ||
                 (huellaArchivo != null && (huellaArchivo.Length != 32 || linea.Value < 1)))
                 throw new InvalidOperationException("Identificador de importación inválido.");
-            return conexion.EnTransaccionVenta(tx =>
+            return conexion.EnTransaccionInventario(tx =>
             {
                 if (huellaArchivo != null)
                     conexion.ReservarLineaImportacion(tx, huellaArchivo, linea.Value);
@@ -36,7 +36,7 @@ namespace MASCOSHOP.Business
         public Ventas ProcesarVentaPorPrecio(int id, decimal importe, DateTime fecha)
         {
             ValidarEntrada(id, importe, fecha);
-            return conexion.EnTransaccionVenta(tx =>
+            return conexion.EnTransaccionInventario(tx =>
             {
                 var precios = ObtenerPreciosValidos(tx, id);
                 // El cliente paga el importe capturado. Se almacena la cantidad
@@ -98,7 +98,7 @@ namespace MASCOSHOP.Business
             // El diálogo ya se cerró. Mismo orden de bloqueo que una venta normal.
             try
             {
-                conexion.EnTransaccionVenta(tx =>
+                conexion.EnTransaccionInventario(tx =>
                 {
                     var inventario = conexion.LeerInventarioVenta(tx, solicitud.IdProducto);
                     var actuales = conexion.ConsultarCancelacion(solicitud.IdProducto,

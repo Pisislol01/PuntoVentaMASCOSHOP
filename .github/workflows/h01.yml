@@ -1,4 +1,4 @@
-name: H01 - Cancelación en MASCOSHOP_Pruebas
+name: H01 y H03 - Cancelación e inventario en MASCOSHOP_Pruebas
 on:
   push:
     branches: [MASCOSHOP-v2]
@@ -10,6 +10,10 @@ on:
       - 'DTO/CancelacionVenta.cs'
       - 'Business/GestorVentas.cs'
       - 'Business/GestorInventario.cs'
+      - 'Business/GestorRelacionCroquetaBulto.cs'
+      - 'MASCOSHOP.csproj'
+      - 'Respaldo/crear tablas MASCOSHOP v2.0.txt'
+      - 'Respaldo/Migracion_ImportacionVentasCSV.sql'
       - 'ConfirmarCancelacion.cs'
       - 'Principal.cs'
 
@@ -27,6 +31,6 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '8.0.x'
-      - name: Probar cancelaciones con SQL Server LocalDB y datos sintéticos
+      - name: Probar cancelaciones y movimientos concurrentes con SQL Server LocalDB
         shell: powershell
         run: .\Pruebas\H01\ProbarLocalDB.ps1

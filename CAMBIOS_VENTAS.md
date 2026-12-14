@@ -40,8 +40,27 @@ Cada venta correcta se confirma por separado. El log se crea antes de iniciar lo
 - Para importe: se conserva el dinero que el operador captura y se redondea la cantidad a dos decimales; se calcula el costo sobre esa cantidad almacenada. Si la cantidad redondea a cero se rechaza. La cantidad efectiva puede diferir de la división exacta; se muestra al operador. Es una decisión de redondeo explícita para preservar el monto cobrado y evitar descuadres con inventario. Si no es aceptable, usar precisión mayor o capturar por cantidad.
 - El esquema original no almacena precios históricos. Las ventas anteriores usan el precio vigente al momento de importar y llevan aviso en el log. No importar ventas antiguas cuyo precio o costo haya cambiado sin comprobar esos valores.
 - Solo se evita repetir una línea del archivo idéntico (mismos bytes, incluso si cambia su nombre), importado con esta versión. Si se cambia cualquier byte, se ordena o se reexporta, se considera archivo nuevo. No evita duplicados de ventas manuales ni de importaciones anteriores. Dos filas iguales dentro del mismo CSV se consideran dos ventas legítimas. No editar el archivo completo para reintentar solo una fila fallida: corregir y crear un CSV nuevo que contenga exclusivamente las filas pendientes.
-- La [corrección H01](CANCELACION_H01.md) conserva las coincidencias del día y la marca de importación. Archiva las filas confirmadas y repone el inventario en una transacción. Antes de probar la cancelación se requiere la migración indicada en esa guía. La entrada manual de inventario aún puede sobrescribir saldos concurrentes (H03).
-- La compilación y las pruebas SQL de integración deben ejecutarse en Windows/Visual Studio con SQL Server. Este entorno no dispone del SDK .NET ni de la base; se realizó revisión estática de firmas, llamadas, estructura y cálculos, no una compilación real.
+- La [corrección H01](CANCELACION_H01.md) conserva las coincidencias del día y la marca de importación. Archiva las filas confirmadas y repone el inventario en una transacción. Antes de probar la cancelación se requiere la migración indicada en esa guía.
+
+## H03 · Entradas manuales de inventario
+
+La entrada suma la cantidad a `Compra` y `Existencia` en un solo `UPDATE` por `ID`. La base usa los saldos vigentes al obtener el bloqueo. La entrada solo modifica esos dos valores y la fecha de modificación. Se mantienen `Compra_ini`, `Venta`, la fecha de alta y la separación entre recibir mercancía y registrar un gasto en caja.
+
+- Las entradas, ventas, conversiones y cancelaciones comparten `EnTransaccionInventario` y la verificación de una sola fila actualizada. Se retiraron los métodos que leían y reemplazaban saldos en conexiones distintas. Para ventas, conversiones y cancelaciones se conserva la lectura con `UPDLOCK, HOLDLOCK` hasta el fin de la transacción.
+- Se comprueban el ID, la cantidad positiva y la capacidad de los dos saldos. La entrada manual conserva la escala capturada hasta la suma y SQL Server almacena el resultado en `decimal(10,2)`. Usar hasta dos decimales. Si la conversión deja un incremento de cero o incrementos distintos, se cancela la operación completa. La conversión de bultos puede dejar `Compra` negativa. La existencia resultante debe ser no negativa.
+- Se muestra éxito después de confirmar la transacción. Si la respuesta se pierde, verificar el saldo y los demás movimientos antes de repetir. El programa no reenvía la entrada.
+
+**Despliegue.** H03 no agrega objetos ni requiere migración SQL. Actualizar todas las cajas que escriben en la misma base antes de operar en paralelo. Un ejecutable anterior aún puede guardar un saldo desactualizado.
+
+**Bitácora.** Se pospone la bitácora de movimientos. Para prevenir esta carrera basta la actualización atómica. Una bitácora futura permitiría distinguir entradas manuales iguales y conciliar por folio, usuario y fecha. Este cambio no reconstruye movimientos ni corrige descuadres anteriores.
+
+**Pruebas.** En Windows con SQL Server LocalDB, ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1` desde la raíz. El flujo de GitHub Actions utiliza la misma prueba con datos sintéticos en una instancia temporal de `MASCOSHOP_Pruebas`. La preparación incluye las migraciones previas de CSV y H01. Las operaciones concurrentes usan conexiones distintas.
+
+| Caso | Comprobación |
+|---|---|
+| T04 | Dos intentos de vender la última unidad dejan una venta. El desbordamiento del acumulado revierte venta CSV, apertura de bulto y marca de importación. La misma línea permite un nuevo intento. |
+| T06 | Cancelar y recibir a la vez conserva las dos reposiciones. También se ejecutan los casos de concurrencia y reversión de H01. |
+| T13 | Con 10 unidades, recibir 5 y vender 1 deja 14. Se comprueban los contadores, dos entradas simultáneas, apertura de bulto, límites, falta de inventario y pérdida del acuse. |
 
 ## Pruebas en MASCOSHOP_Pruebas
 
