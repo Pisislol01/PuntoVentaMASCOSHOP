@@ -27,7 +27,7 @@ namespace MASCOSHOP
             try
             {
                 AbrirConexion();
-                cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM Ventas WHERE Fecha = @Fecha", cn);
+                cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM dbo.VentasNetas WHERE Fecha = @Fecha", cn);
                 cmd.Parameters.AddWithValue("@Fecha", fecha.ToString("yyyy-MM-dd"));
 
                 SqlDataReader leer = cmd.ExecuteReader();
@@ -285,7 +285,7 @@ namespace MASCOSHOP
             {
                 AbrirConexion();
 
-                using (var cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM Ventas", cn))
+                using (var cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM dbo.VentasNetas", cn))
                 using (var reader = cmd.ExecuteReader())
                 {
                     if (reader.Read())
@@ -499,7 +499,7 @@ namespace MASCOSHOP
                 AbrirConexion();
                 cmd = new SqlCommand(
                     "SELECT v.ID, p.Producto, v.Cantidad, v.Precio, v.Ganancia, v.Fecha " +
-                    "FROM Productos p JOIN Ventas v ON p.ID = v.ID " +
+                    "FROM Productos p JOIN dbo.VentasNetas v ON p.ID = v.ID " +
                     "WHERE v.Fecha = @Fecha " +
                     "ORDER BY v.TimeStampUltimaModificacion", cn);
                 cmd.Parameters.AddWithValue("@Fecha", Fecha.ToString("yyyy-MM-dd"));

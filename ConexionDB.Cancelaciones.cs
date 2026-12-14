@@ -14,7 +14,9 @@ namespace MASCOSHOP
             """;
 
         private const string VentasPorFolio = $"""
-            SELECT {ColumnasVenta} FROM dbo.VentasCanceladas WHERE Folio = @Folio ORDER BY VentaId;
+            SELECT {ColumnasVenta} FROM dbo.Ventas
+            WHERE VentaId IN (SELECT VentaId FROM dbo.ReversionesVenta WHERE Folio = @Folio)
+            ORDER BY VentaId;
             """;
 
         internal List<VentaParaCancelar> ConsultarCancelacion(int id, decimal cantidad,
@@ -25,7 +27,7 @@ namespace MASCOSHOP
             lectura?.Open();
             string bloqueo = tx == null ? "" : "WITH (UPDLOCK, HOLDLOCK)";
             using var cmd = new SqlCommand($"""
-                SELECT {ColumnasVenta} FROM dbo.Ventas {bloqueo}
+                SELECT {ColumnasVenta} FROM dbo.VentasNetas {bloqueo}
                 WHERE ID = @ID AND Fecha = @Fecha AND Cantidad = @Cantidad
                 ORDER BY VentaId;
                 """, tx?.Connection ?? lectura, tx);
@@ -39,26 +41,27 @@ namespace MASCOSHOP
             catch (SqlException ex) when (ex.Number == 207 || ex.Number == 208)
             {
                 throw new InvalidOperationException(
-                    "Verifique el esquema y la migración Respaldo/Migracion_CancelacionVentas.sql.", ex);
+                    "Verifique el esquema y la migración Respaldo/Migracion_ReversionesVenta.sql.", ex);
             }
         }
 
-        internal List<VentaParaCancelar> ArchivarVentas(SqlTransaction tx, CancelacionVenta solicitud)
+        internal List<VentaParaCancelar> RegistrarReversiones(SqlTransaction tx, CancelacionVenta solicitud,
+            string motivo, string operador)
         {
-            // El TVP limita el DELETE a las claves confirmadas, sin un parámetro por fila.
+            // El TVP contiene exactamente las claves revalidadas bajo bloqueo.
             using var claves = new DataTable();
             claves.Columns.Add("VentaId", typeof(long));
             foreach (var venta in solicitud.Ventas) claves.Rows.Add(venta.VentaId);
 
             using var cmd = ComandoVenta(tx, $"""
-                DELETE v
-                OUTPUT @Folio, DELETED.VentaId, DELETED.ID, DELETED.Cantidad, DELETED.Precio,
-                       DELETED.Ganancia, DELETED.Fecha, DELETED.TimeStampAlta, DELETED.TimeStampUltimaModificacion
-                  INTO dbo.VentasCanceladas (Folio, {ColumnasVenta})
-                FROM dbo.Ventas AS v INNER JOIN @Claves AS c ON c.VentaId = v.VentaId;
+                DECLARE @ahora datetime2(3) = SYSDATETIME();
+                INSERT dbo.ReversionesVenta (VentaId, Folio, Motivo, Operador, FechaCancelacion)
+                SELECT VentaId, @Folio, @Motivo, @Operador, @ahora FROM @Claves;
 
                 {VentasPorFolio}
                 """);
+            cmd.Parameters.Add("@Motivo", SqlDbType.NVarChar, 250).Value = motivo;
+            cmd.Parameters.Add("@Operador", SqlDbType.NVarChar, 256).Value = operador;
             var p = cmd.Parameters.Add("@Claves", SqlDbType.Structured);
             p.TypeName = "dbo.IdsVentaCancelacion";
             p.Value = claves;

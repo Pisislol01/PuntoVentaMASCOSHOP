@@ -80,6 +80,16 @@ internal static class Program
             ventana.CancelButton.DialogResult == DialogResult.No &&
             ventana.Controls.OfType<ListView>().Single().Items.Count == 3,
             "T05 detalle completo y opción predeterminada de desistir");
+        var confirmar = ventana.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>()
+            .Single(boton => boton.DialogResult == DialogResult.Yes);
+        var motivo = ventana.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<TextBox>()).Single();
+        motivo.Text = "   ";
+        Comprobar(!confirmar.Enabled && motivo.MaxLength == 250, "T05 motivo obligatorio para el grupo completo");
+        motivo.Text = "Captura duplicada";
+        Comprobar(confirmar.Enabled && ventana.Motivo == motivo.Text, "T05 motivo habilita confirmación explícita");
+        var gestor = new GestorVentas(new ConexionDB(string.Empty));
+        Rechazar(() => gestor.ConfirmarCancelacion(s, " "), "motivo", "T05 rechaza motivo vacío antes de abrir SQL");
+        Rechazar(() => gestor.ConfirmarCancelacion(s, new string('x', 251)), "motivo", "T05 evita recortar el motivo");
         Rechazar(() => new CancelacionVenta(Array.Empty<VentaParaCancelar>()), "No hay ventas", "T05 sin filas");
         void Cambio(string nombre, params VentaParaCancelar[] otras) =>
             Rechazar(() => s.ValidarCoincidencias(otras), "cambiaron", "T06 " + nombre);

@@ -1,14 +1,11 @@
 # MASCOSHOP — Registro de ventas manual y CSV
 
-Base: ZIP PuntoVentaMASCOSHOP-master(1).zip, commit indicado por el archivo original ef3b565caad190bf0bc1a0b5c0e7632f18a87c12.
-
 ## Instalación y pruebas
 
-1. Respalda el proyecto y la base de datos. Extrae este ZIP en una carpeta nueva y abre MASCOSHOP.sln en Visual Studio 2022 con .NET 8 y desarrollo de escritorio .NET. Si Windows bloquea los .resx, desbloquea el ZIP antes de extraerlo.
-2. En ConexionDB.cs configura tu instancia de SQL Server y selecciona MASCOSHOP_Pruebas para las primeras pruebas. Se conservó la conexión original del ZIP; NO se cambió automáticamente a producción o pruebas.
-3. En SSMS selecciona explícitamente la base MASCOSHOP_Pruebas y ejecuta Respaldo/Migracion_ImportacionVentasCSV.sql. Solo agrega una tabla de control; es repetible. La venta manual no requiere esta tabla. El CSV la requiere y, si no existe, se detiene antes de registrar ventas.
-4. Restaura paquetes NuGet y recompila la solución. No se agregaron paquetes NuGet: TextFieldParser pertenece al framework .NET.
-5. Ejecuta los casos de la sección Pruebas. Solo después de comprobar resultados, respalda producción, ejecuta allí la migración y configura la conexión de producción.
+1. Usar el repositorio oficial y el commit correspondiente. Abrir MASCOSHOP.sln en Visual Studio con .NET 8 y desarrollo de escritorio.
+2. Verificar que la conexión de ConexionDB.cs apunte a MASCOSHOP_Pruebas antes de abrir la aplicación. Respaldar y cerrar las cajas de prueba.
+3. En SSMS seleccionar MASCOSHOP_Pruebas y aplicar en orden las migraciones de CSV, H01 y H02 descritas en la [guía de cancelación](CANCELACION_H01.md). La vista de ventas netas es necesaria para los reportes.
+4. Restaurar paquetes y recompilar. Ejecutar las pruebas aquí descritas y las de [alta de productos](ALTA_H04.md). Mantener separada la preparación de producción hasta su autorización.
 
 ## Formato CSV
 
@@ -40,7 +37,7 @@ Cada venta correcta se confirma por separado. El log se crea antes de iniciar lo
 - Para importe: se conserva el dinero que el operador captura y se redondea la cantidad a dos decimales; se calcula el costo sobre esa cantidad almacenada. Si la cantidad redondea a cero se rechaza. La cantidad efectiva puede diferir de la división exacta; se muestra al operador. Es una decisión de redondeo explícita para preservar el monto cobrado y evitar descuadres con inventario. Si no es aceptable, usar precisión mayor o capturar por cantidad.
 - El esquema original no almacena precios históricos. Las ventas anteriores usan el precio vigente al momento de importar y llevan aviso en el log. No importar ventas antiguas cuyo precio o costo haya cambiado sin comprobar esos valores.
 - Solo se evita repetir una línea del archivo idéntico (mismos bytes, incluso si cambia su nombre), importado con esta versión. Si se cambia cualquier byte, se ordena o se reexporta, se considera archivo nuevo. No evita duplicados de ventas manuales ni de importaciones anteriores. Dos filas iguales dentro del mismo CSV se consideran dos ventas legítimas. No editar el archivo completo para reintentar solo una fila fallida: corregir y crear un CSV nuevo que contenga exclusivamente las filas pendientes.
-- La [corrección H01](CANCELACION_H01.md) conserva las coincidencias del día y la marca de importación. Archiva las filas confirmadas y repone el inventario en una transacción. Antes de probar la cancelación se requiere la migración indicada en esa guía.
+- [H01 y H02](CANCELACION_H01.md) conservan la marca de importación. Al cancelar el grupo del día se registran las reversiones y se repone el inventario en la misma transacción. Los originales se conservan y los reportes usan ventas netas.
 
 ## H03 · Entradas manuales de inventario
 
@@ -54,7 +51,7 @@ La entrada suma la cantidad a `Compra` y `Existencia` en un solo `UPDATE` por `I
 
 **Bitácora.** Se pospone la bitácora de movimientos. Para prevenir esta carrera basta la actualización atómica. Una bitácora futura permitiría distinguir entradas manuales iguales y conciliar por folio, usuario y fecha. Este cambio no reconstruye movimientos ni corrige descuadres anteriores.
 
-**Pruebas.** En Windows con SQL Server LocalDB, ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1` desde la raíz. El flujo de GitHub Actions utiliza la misma prueba con datos sintéticos en una instancia temporal de `MASCOSHOP_Pruebas`. La preparación incluye las migraciones previas de CSV y H01. Las operaciones concurrentes usan conexiones distintas.
+**Pruebas.** En Windows con SQL Server LocalDB, ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1` desde la raíz. El flujo de GitHub Actions utiliza la misma prueba con datos sintéticos en una instancia temporal de `MASCOSHOP_Pruebas`. La preparación incluye las migraciones de CSV, H01 y H02. Las operaciones concurrentes usan conexiones distintas.
 
 | Caso | Comprobación |
 |---|---|

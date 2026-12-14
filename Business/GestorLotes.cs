@@ -13,8 +13,21 @@ namespace MASCOSHOP.Business
     {
         public void ProcesarArchivoEntrada(OpenFileDialog ofd)
         {
-            string rutaArchivo = ofd.FileName;
-            byte[] contenido = File.ReadAllBytes(rutaArchivo);
+            var resultado = ProcesarContenido(File.ReadAllBytes(ofd.FileName), Path.GetDirectoryName(ofd.FileName),
+                new ConexionDB(), () => MessageBox.Show("Se usarán los precios vigentes, incluso para fechas anteriores. " +
+                    "Las ventas válidas se guardarán individualmente. ¿Continuar?", "Importar ventas",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
+            if (resultado == null) return;
+            MessageBox.Show($"Importación finalizada.\nProcesadas: {resultado.Correctas + resultado.Rechazadas + resultado.Omitidas}\n" +
+                $"Registradas: {resultado.Correctas}\nRechazadas o por revisar: {resultado.Rechazadas}\n" +
+                $"Ya importadas: {resultado.Omitidas}\n\nLog: {resultado.RutaLog}", "Resultado");
+        }
+
+        internal sealed record Resultado(int Correctas, int Rechazadas, int Omitidas, string RutaLog);
+
+        internal static Resultado ProcesarContenido(byte[] contenido, string directorio, ConexionDB conexion,
+            Func<bool> confirmar)
+        {
             byte[] huella = SHA256.HashData(contenido);
             using var parser = new TextFieldParser(new MemoryStream(contenido), new UTF8Encoding(false, true), true);
             parser.TextFieldType = FieldType.Delimited;
@@ -27,15 +40,13 @@ namespace MASCOSHOP.Business
                 throw new InvalidOperationException("Encabezado requerido: ID,Cantidad,Fecha");
             if (parser.EndOfData) throw new InvalidOperationException("El CSV no contiene ventas.");
 
-            if (MessageBox.Show("Se usarán los precios vigentes, incluso para fechas anteriores. " +
-                "Las ventas válidas se guardarán individualmente. ¿Continuar?", "Importar ventas",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (!confirmar()) return null;
 
-            new ConexionDB().VerificarSoporteImportacion();
-            string rutaLog = Path.Combine(Path.GetDirectoryName(rutaArchivo),
+            conexion.VerificarSoporteImportacion();
+            string rutaLog = Path.Combine(directorio,
                 $"resultado_importacion_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.csv");
             int correctas = 0, rechazadas = 0, omitidas = 0;
-            var gestor = new GestorVentas();
+            var gestor = new GestorVentas(conexion);
             // Se crea el log antes de tocar el inventario. AutoFlush conserva los resultados parciales.
             using var log = new StreamWriter(new FileStream(rutaLog, FileMode.CreateNew), new UTF8Encoding(true));
             log.AutoFlush = true;
@@ -88,8 +99,7 @@ namespace MASCOSHOP.Business
                     Campo(datos.ElementAtOrDefault(0)), Campo(datos.ElementAtOrDefault(1)), Campo(datos.ElementAtOrDefault(2)),
                     Campo(comentario), linea.ToString(CultureInfo.InvariantCulture), estado, importe, ganancia }));
             }
-            MessageBox.Show($"Importación finalizada.\nProcesadas: {correctas + rechazadas + omitidas}\n" +
-                $"Registradas: {correctas}\nRechazadas o por revisar: {rechazadas}\nYa importadas: {omitidas}\n\nLog: {rutaLog}", "Resultado");
+            return new Resultado(correctas, rechazadas, omitidas, rutaLog);
         }
 
         private static string Campo(string valor)

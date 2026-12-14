@@ -51,7 +51,7 @@ internal static partial class Integracion
         DosCajas(VenderUltima, VenderUltima);
         Comprobar(rechazadas == 1 && Filas() == 1 && Saldo(id) is { Existencia: 0, Venta: 1 },
             "T04 dos ventas de la última unidad solo confirman una");
-        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 1));
+        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 1), MotivoPrueba);
 
         // El bulto sí se abre antes del fallo. Compra + 15 cabe, pero Venta + 1 no.
         ejecutarSql("""
@@ -70,13 +70,13 @@ internal static partial class Integracion
         // La misma línea CSV tiene que poder reintentarse después del rollback de T04.
         ventas.ProcesarVenta(id, 1, hoy, huella, 3);
         Comprobar(Filas() == 1 && Saldo(id).Existencia == 9, "T04 se reintenta la misma línea CSV tras el rollback");
-        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 1));
+        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 1), MotivoPrueba);
 
         DosCajas(() => Entrada(id, 5), () => ventas.ProcesarVenta(id, 1, hoy));
         Comprobar(Filas() == 1 && Saldo(id) is { CompraIni: 2, Compra: 13, Venta: 1, Existencia: 14 },
             "T13 entrada manual y venta dejan 10 + 5 - 1 = 14");
         var solicitud = ventas.PrepararCancelacion(id, 1);
-        DosCajas(() => ventas.ConfirmarCancelacion(solicitud), () => Entrada(id, 2.50m));
+        DosCajas(() => ventas.ConfirmarCancelacion(solicitud, MotivoPrueba), () => Entrada(id, 2.50m));
         Comprobar(Filas() == 0 && db.CancelacionConfirmada(solicitud) &&
             Saldo(id) is { CompraIni: 2, Compra: 15.50m, Venta: 0, Existencia: 17.50m },
             "T06/T13 entrada y cancelación conservan ambas reposiciones");
@@ -88,7 +88,7 @@ internal static partial class Integracion
         Comprobar(Saldo(bulto) is { Compra: 1, Venta: 0, Existencia: 1 } &&
             Saldo(id) is { CompraIni: 2, Compra: 32.50m, Venta: 20, Existencia: 14.50m },
             "T13 una entrada de bulto coincide con la conversión de 15 kg");
-        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 20));
+        ventas.ConfirmarCancelacion(ventas.PrepararCancelacion(id, 20), MotivoPrueba);
 
         var sinAcuse = new ConexionSinAcuse(cadena, aplicar: true);
         bool fallo = false;

@@ -1,4 +1,4 @@
-name: H01, H03 y H04 - Ventas, inventario y altas en MASCOSHOP_Pruebas
+name: H01 a H04 - Ventas, inventario y altas en MASCOSHOP_Pruebas
 on:
   push:
     branches: [MASCOSHOP-v2]
@@ -6,6 +6,8 @@ on:
       - '.github/workflows/h01.yml'
       - 'Pruebas/H01/**'
       - 'Respaldo/Migracion_CancelacionVentas.sql'
+      - 'Respaldo/Migracion_ReversionesVenta.sql'
+      - 'Business/GestorLotes.cs'
       - 'Respaldo/ConciliarAltasProductos.sql'
       - 'AgregarProductoNuevo.cs'
       - 'Business/GestorProductos.cs'

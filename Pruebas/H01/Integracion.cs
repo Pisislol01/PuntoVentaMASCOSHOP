@@ -12,6 +12,8 @@ namespace MASCOSHOP.Pruebas.H01;
 
 internal static partial class Integracion
 {
+    private const string MotivoPrueba = "Corrección de captura d'Ángel";
+
     private sealed class ConexionSinAcuse(string cadena, bool aplicar) : ConexionDB(cadena)
     {
         public int Intentos { get; private set; }
@@ -38,10 +40,12 @@ internal static partial class Integracion
             throw new InvalidOperationException("Base de pruebas incorrecta.");
         using var esquema = new SqlCommand("""
             IF OBJECT_ID(N'dbo.VentasCanceladas', N'U') IS NULL
+                OR OBJECT_ID(N'dbo.VentasNetas', N'V') IS NULL
+                OR OBJECT_ID(N'dbo.ReversionesVenta', N'U') IS NULL
                 OR OBJECT_ID(N'dbo.ImportacionVentasCSV', N'U') IS NULL
                 OR COL_LENGTH(N'dbo.Ventas', N'VentaId') IS NULL
                 OR TYPE_ID(N'dbo.IdsVentaCancelacion') IS NULL
-                THROW 51004, N'Aplique las migraciones de CSV y H01 antes de probar.', 1;
+                THROW 51004, N'Aplique las migraciones de CSV, H01 y H02 antes de probar.', 1;
             """, db);
         esquema.ExecuteNonQuery();
 
@@ -52,6 +56,8 @@ internal static partial class Integracion
                 !Guid.TryParseExact(instancia.Substring(prefijo.Length), "N", out _))
                 throw new InvalidOperationException("Las pruebas de esquema requieren la instancia desechable.");
             ProbarAltas(db, cadena);
+            ProbarLote(db, cadena);
+            MedirCorte(db);
         }
 
         int id = Random.Shared.Next(100000000, 200000000);
@@ -96,18 +102,18 @@ internal static partial class Integracion
             var previo = gestor.PrepararCancelacion(id, 1);
             Comprobar(previo.Ventas.Count == 3 && previo.Importe == 270.10m && previo.Ganancia == 75.10m &&
                 Filas(hoy) == 3 && Saldo(id).Existencia == 6 && !conexion.CancelacionConfirmada(previo),
-                "T05 la vista previa sin confirmar no toca ventas, archivo ni inventario");
+                "T05 la vista previa sin confirmar no toca ventas, reversiones ni inventario");
 
             new GestorVentas(new ConexionDB(cadena)).ProcesarVenta(id, 1, hoy);
-            Rechazar(() => gestor.ConfirmarCancelacion(previo), "cambiaron", "T06 venta intercalada desde otra caja");
+            Rechazar(() => gestor.ConfirmarCancelacion(previo, MotivoPrueba), "cambiaron", "T06 venta intercalada desde otra caja");
             Comprobar(Filas(hoy) == 4 && Saldo(id).Existencia == 5 && !conexion.CancelacionConfirmada(previo),
                 "T06 se conservan las cuatro ventas");
 
             var actual = gestor.PrepararCancelacion(id, 1);
             EjecutarSql("UPDATE dbo.Inventario SET Existencia = 99999999.99 WHERE ID = @id;");
-            Rechazar(() => gestor.ConfirmarCancelacion(actual), "excede", "T06 falla de reposición después del DELETE");
+            Rechazar(() => gestor.ConfirmarCancelacion(actual, MotivoPrueba), "excede", "T06 falla de reposición después de registrar reversiones");
             Comprobar(Filas(hoy) == 4 && Saldo(id).Existencia == 99999999.99m && !conexion.CancelacionConfirmada(actual),
-                "T06 rollback de ventas y archivo");
+                "T06 rollback de reversiones e inventario");
             EjecutarSql("""
                 UPDATE dbo.Inventario SET Existencia = 5 WHERE ID = @id;
                 UPDATE dbo.Precios SET Precio_venta = 100 WHERE ID = @id;
@@ -117,7 +123,7 @@ internal static partial class Integracion
             var total = gestor.ObtenerTotalVentas();
             bool Cancelar(CancelacionVenta s)
             {
-                try { new GestorVentas(new ConexionDB(cadena)).ConfirmarCancelacion(s); return true; }
+                try { new GestorVentas(new ConexionDB(cadena)).ConfirmarCancelacion(s, MotivoPrueba); return true; }
                 catch (InvalidOperationException ex) when (ex.Message.Contains("cambiaron")) { return false; }
             }
             var t1 = Task.Run(() => Cancelar(actual));
@@ -127,6 +133,7 @@ internal static partial class Integracion
             var aplicada = t1.Result ? actual : otra;
             Comprobar(conexion.CancelacionConfirmada(aplicada) && !conexion.CancelacionConfirmada(t1.Result ? otra : actual),
                 "T06 conciliación por folio y detalle exacto");
+            VerificarReversiones(db, aplicada);
             Comprobar(!Cancelar(aplicada) && Saldo(id).Existencia == 9 && Saldo(id).Venta == 1,
                 "T06 el reintento no duplica la reposición");
             var neto = gestor.ObtenerVentasPorFecha(hoy);
@@ -136,10 +143,10 @@ internal static partial class Integracion
                 gestor.ObtenerGananciaTotal(dia, ajustes) - gestor.ObtenerGananciaTotal(neto, ajustes) == 100.10m &&
                 Caja(total) - Caja(gestor.ObtenerTotalVentas()) == 360.10m,
                 "T05 corte, ganancia y caja con precios originales");
-            Rechazar(() => gestor.ProcesarVenta(id, 1, hoy, huella, 2), "ya fue importada", "T07 marca CSV conservada");
+            Rechazar(() => gestor.ProcesarVenta(id, 1, hoy, huella, 2), "ya fue importada", "T07/T09 marca CSV conservada");
             Comprobar(Filas(hoy) == 0 && Filas(hoy.AddDays(-1)) == 1, "T07 se respeta la venta histórica");
             gestor.ProcesarVenta(id, 11, hoy);
-            gestor.ConfirmarCancelacion(gestor.PrepararCancelacion(id, 11));
+            gestor.ConfirmarCancelacion(gestor.PrepararCancelacion(id, 11), MotivoPrueba);
             Comprobar(Saldo(id).Existencia == 24 && Saldo(id).Compra == 25 && Saldo(id + 1).Existencia == 0,
                 "T07 se reponen kilos y el bulto sigue abierto");
 
@@ -147,14 +154,14 @@ internal static partial class Integracion
             var anterior = new CancelacionVenta(conexion.ConsultarCancelacion(id, 1, hoy.AddDays(-1)));
             gestor.ProcesarVenta(id, 1, hoy);
             Comprobar(!Cancelar(aplicada) && Filas(hoy) == 1, "T06 una solicitud vieja no afecta ventas nuevas");
-            gestor.ConfirmarCancelacion(anterior);
+            gestor.ConfirmarCancelacion(anterior, MotivoPrueba);
             Comprobar(Filas(hoy) == 1 && Filas(hoy.AddDays(-1)) == 0 && Saldo(id).Existencia == 24,
                 "T07 se conserva la fecha de la vista previa al cambiar de día");
 
             var pendiente = gestor.PrepararCancelacion(id, 1);
             var antes = new ConexionSinAcuse(cadena, aplicar: false);
             bool aviso = false;
-            try { new GestorVentas(antes).ConfirmarCancelacion(pendiente); }
+            try { new GestorVentas(antes).ConfirmarCancelacion(pendiente, MotivoPrueba); }
             catch (CancelacionInciertaException ex) { aviso = ex.Message.Contains(pendiente.Folio.ToString()); }
             Comprobar(aviso && antes.Intentos == 1 && !conexion.CancelacionConfirmada(pendiente) &&
                 Filas(hoy) == 1 && Saldo(id).Existencia == 24,
@@ -162,7 +169,7 @@ internal static partial class Integracion
 
             var despues = new ConexionSinAcuse(cadena, aplicar: true);
             var verificada = gestor.PrepararCancelacion(id, 1);
-            new GestorVentas(despues).ConfirmarCancelacion(verificada);
+            new GestorVentas(despues).ConfirmarCancelacion(verificada, MotivoPrueba);
             Comprobar(despues.Intentos == 1 && conexion.CancelacionConfirmada(verificada) &&
                 Filas(hoy) == 0 && Saldo(id).Existencia == 25 && Saldo(id).Venta == 0,
                 "T06 falta el acuse después del commit: confirma por folio y repone una sola vez");
@@ -176,7 +183,7 @@ internal static partial class Integracion
                 IF (SELECT COUNT(*) FROM dbo.Productos WHERE ID IN (@id, @bulto) AND Producto = @nombre) <> 2
                     THROW 51003, N'No se reconocieron los productos de prueba.', 1;
                 DELETE dbo.ImportacionVentasCSV WHERE HuellaArchivo = @huella;
-                DELETE dbo.VentasCanceladas WHERE ID = @id;
+                DELETE r FROM dbo.ReversionesVenta r JOIN dbo.Ventas v ON v.VentaId = r.VentaId WHERE v.ID = @id;
                 DELETE dbo.Ventas WHERE ID = @id;
                 DELETE dbo.RelacionCroquetaBulto WHERE IDCroqueta = @id AND IDBulto = @bulto;
                 DELETE dbo.Precios WHERE ID = @id;
