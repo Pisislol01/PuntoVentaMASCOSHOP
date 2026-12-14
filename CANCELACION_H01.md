@@ -44,7 +44,9 @@ Para la integración elegir una de estas dos opciones.
 | T06 | Intercalar una cuarta venta impide aplicar el primer aviso. Un desbordamiento de reposición tras archivar deja las cuatro activas. Dos confirmaciones compiten y solo una repone. El corte baja 360.10 y la ganancia 100.10 aunque se cambie el precio vigente. |
 | T07 | Una importación previa conserva su marca. Una confirmación al cambiar de día conserva la fecha inicial. Cancelar 11 kg después de abrir un bulto de 15 kg repone 11 kg a granel. |
 
-Las pruebas de conciliación comprueban folios presentes y ausentes. La pérdida real de conexión durante el commit y el manejo manual del aviso requieren una prueba controlada adicional. Antes de usar la interfaz en pruebas verificar que la conexión activa en `ConexionDB.cs` apunta a MASCOSHOP_Pruebas. La configuración normal de la aplicación se conserva.
+GitHub Actions ejecuta la integración de H01 en Windows con LocalDB al cambiar los archivos cubiertos por `.github/workflows/h01.yml` en `MASCOSHOP-v2`. Las pruebas de conciliación inyectan una excepción justo antes y después de un commit real. Comprueban el aviso cuando falta el folio y el reconocimiento de la operación cuando el archivo está completo. No desconectan físicamente la red.
+
+Antes de probar la interfaz verificar que la conexión activa en `ConexionDB.cs` apunta a MASCOSHOP_Pruebas. La configuración normal de la aplicación se conserva.
 
 ## Alcance del despliegue
 

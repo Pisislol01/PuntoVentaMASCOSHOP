@@ -8,6 +8,9 @@ namespace MASCOSHOP
 {
     partial class ConexionDB
     {
+        // Permite probar la pérdida del acuse a ambos lados del commit con una transacción real.
+        protected virtual void ConfirmarTransaccion(SqlTransaction tx) => tx.Commit();
+
         internal T EnTransaccionVenta<T>(Func<SqlTransaction, T> operacion, Guid? folioCancelacion = null)
         {
             // Usa la misma configuración que el resto de la aplicación.
@@ -19,7 +22,7 @@ namespace MASCOSHOP
                 T resultado = operacion(tx);
                 try
                 {
-                    tx.Commit();
+                    ConfirmarTransaccion(tx);
                 }
                 catch (Exception ex) when (folioCancelacion.HasValue)
                 {

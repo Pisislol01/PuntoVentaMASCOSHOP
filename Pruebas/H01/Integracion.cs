@@ -12,6 +12,18 @@ namespace MASCOSHOP.Pruebas.H01;
 
 internal static class Integracion
 {
+    private sealed class ConexionSinAcuse(string cadena, bool aplicar) : ConexionDB(cadena)
+    {
+        public int Intentos { get; private set; }
+
+        protected override void ConfirmarTransaccion(SqlTransaction tx)
+        {
+            Intentos++;
+            if (aplicar) base.ConfirmarTransaccion(tx);
+            throw new TimeoutException("Simulación de pérdida del acuse del servidor.");
+        }
+    }
+
     internal static void Ejecutar(string instancia)
     {
         var cadena = new SqlConnectionStringBuilder
@@ -129,6 +141,22 @@ internal static class Integracion
             gestor.ConfirmarCancelacion(anterior);
             Comprobar(Filas(hoy) == 1 && Filas(hoy.AddDays(-1)) == 0 && Saldo(id).Existencia == 24,
                 "T07 se conserva la fecha de la vista previa al cambiar de día");
+
+            var pendiente = gestor.PrepararCancelacion(id, 1);
+            var antes = new ConexionSinAcuse(cadena, aplicar: false);
+            bool aviso = false;
+            try { new GestorVentas(antes).ConfirmarCancelacion(pendiente); }
+            catch (CancelacionInciertaException ex) { aviso = ex.Message.Contains(pendiente.Folio.ToString()); }
+            Comprobar(aviso && antes.Intentos == 1 && !conexion.CancelacionConfirmada(pendiente) &&
+                Filas(hoy) == 1 && Saldo(id).Existencia == 24,
+                "T06 fallo antes del commit: aviso con folio, sin cambios ni reintentos");
+
+            var despues = new ConexionSinAcuse(cadena, aplicar: true);
+            var verificada = gestor.PrepararCancelacion(id, 1);
+            new GestorVentas(despues).ConfirmarCancelacion(verificada);
+            Comprobar(despues.Intentos == 1 && conexion.CancelacionConfirmada(verificada) &&
+                Filas(hoy) == 0 && Saldo(id).Existencia == 25 && Saldo(id).Venta == 0,
+                "T06 falta el acuse después del commit: confirma por folio y repone una sola vez");
         }
         finally
         {
