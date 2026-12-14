@@ -30,25 +30,6 @@ BEGIN TRY
     IF TYPE_ID(N'dbo.IdsVentaCancelacion') IS NULL
         EXEC(N'CREATE TYPE dbo.IdsVentaCancelacion AS TABLE (VentaId bigint NOT NULL PRIMARY KEY);');
 
-    -- OUTPUT INTO conserva cada fila original. La PK impide archivar dos veces la misma venta.
-    IF OBJECT_ID(N'dbo.VentasCanceladas', N'U') IS NULL
-    BEGIN
-        CREATE TABLE dbo.VentasCanceladas (
-            VentaId bigint NOT NULL CONSTRAINT PK_VentasCanceladas PRIMARY KEY,
-            Folio uniqueidentifier NOT NULL,
-            ID int NOT NULL,
-            Cantidad decimal(10,2) NOT NULL,
-            Precio decimal(10,2) NOT NULL,
-            Ganancia decimal(10,2) NOT NULL,
-            Fecha date NOT NULL,
-            TimeStampAlta datetime NOT NULL,
-            TimeStampUltimaModificacion datetime NOT NULL,
-            FechaCancelacion datetime2(3) NOT NULL DEFAULT SYSDATETIME(),
-            UsuarioSql sysname NOT NULL DEFAULT ORIGINAL_LOGIN()
-        );
-        CREATE INDEX IX_VentasCanceladas_Folio ON dbo.VentasCanceladas (Folio, VentaId);
-    END;
-
     COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

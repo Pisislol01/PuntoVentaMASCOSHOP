@@ -1,11 +1,9 @@
 -- H02. Un lote, después de Migracion_CancelacionVentas.sql y con las cajas cerradas.
--- Las cancelaciones históricas de H01 siguen en VentasCanceladas.
 SET XACT_ABORT ON;
 IF DB_NAME() <> N'MASCOSHOP_Pruebas'
     THROW 51020, N'Seleccione MASCOSHOP_Pruebas antes de migrar.', 1;
 IF COL_LENGTH(N'dbo.Ventas', N'VentaId') IS NULL
     OR TYPE_ID(N'dbo.IdsVentaCancelacion') IS NULL
-    OR OBJECT_ID(N'dbo.VentasCanceladas', N'U') IS NULL
     THROW 51021, N'Aplique primero Migracion_CancelacionVentas.sql (H01).', 1;
 
 BEGIN TRY

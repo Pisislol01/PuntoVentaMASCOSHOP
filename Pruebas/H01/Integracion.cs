@@ -39,8 +39,7 @@ internal static partial class Integracion
         if ((string)verificarBase.ExecuteScalar() != "MASCOSHOP_Pruebas")
             throw new InvalidOperationException("Base de pruebas incorrecta.");
         using var esquema = new SqlCommand("""
-            IF OBJECT_ID(N'dbo.VentasCanceladas', N'U') IS NULL
-                OR OBJECT_ID(N'dbo.VentasNetas', N'V') IS NULL
+            IF OBJECT_ID(N'dbo.VentasNetas', N'V') IS NULL
                 OR OBJECT_ID(N'dbo.ReversionesVenta', N'U') IS NULL
                 OR OBJECT_ID(N'dbo.ImportacionVentasCSV', N'U') IS NULL
                 OR COL_LENGTH(N'dbo.Ventas', N'VentaId') IS NULL
