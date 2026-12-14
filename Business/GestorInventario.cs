@@ -55,10 +55,5 @@ namespace MASCOSHOP.Business
             inventario.Venta -= cantidad;
             inventario.Existencia += cantidad;
         }
-
-        public void AgregarInventarioNuevo(int idProducto, int numeroProductosComprados)
-        {
-            conexion.InsertInventario(idProducto, numeroProductosComprados);
-        }
     }
 }

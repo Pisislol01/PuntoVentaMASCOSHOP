@@ -133,7 +133,7 @@ namespace MASCOSHOP
             using var detalle = new ConfirmarCancelacion(solicitud);
             if (detalle.ShowDialog(this) != DialogResult.Yes) return;
 
-            gestor.ConfirmarCancelacion(solicitud);
+            gestor.ConfirmarCancelacion(solicitud, detalle.Motivo);
             MessageBox.Show(this, $"Ventas canceladas: {solicitud.Ventas.Count}. " +
                 $"Cantidad repuesta: {solicitud.CantidadTotal:0.00}.\nFolio: {solicitud.Folio}",
                 "Cancelación confirmada", MessageBoxButtons.OK, MessageBoxIcon.Information);

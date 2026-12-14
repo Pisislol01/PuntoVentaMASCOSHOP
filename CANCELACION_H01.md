@@ -1,53 +1,57 @@
-# H01 · Cancelación de ventas
+# H01 y H02 · Cancelación de ventas
 
-Base de desarrollo `MASCOSHOP-v2` en `c770a03`. Se mantiene la regla vigente de cancelar juntas **todas las ventas del día con el mismo producto y cantidad**. En la vista previa aparecen los identificadores, la hora de alta, los importes originales y el total. Enter, Escape o cerrar permiten desistir. Para aplicar se elige **Sí, cancelar todas**.
+Referencia de GitHub `d926b05`. Se conserva la decisión del propietario de cancelar **únicamente el grupo completo del día con el mismo producto y cantidad**. Se incluyen las ventas por importe que coincidan en cantidad y las ventas importadas para ese día. La caja no permite elegir fechas pasadas.
 
-## Qué se guarda
+## Operación y registro
 
-- `dbo.Ventas.VentaId` es un `bigint IDENTITY` único. Se asigna también a las filas anteriores sin renumerar productos. El índice de búsqueda usa producto, fecha, cantidad y clave de venta. Los insert de ventas manuales y CSV siguen usando sus columnas explícitas.
-- `dbo.IdsVentaCancelacion` es un tipo de tabla para enviar las claves confirmadas a SQL Server. La cuenta de la aplicación necesita permisos de ejecución y referencia sobre el tipo, además de lectura y borrado de ventas, lectura e inserción en el archivo y lectura y actualización de inventario.
-- `dbo.VentasCanceladas` conserva cada venta original con su `VentaId` como clave primaria, folio común, fecha del servidor y cuenta SQL original. Esta cuenta puede ser compartida. No se asigna una identidad de cajero ni se exige un motivo nuevo.
-- La copia de ventas en `Respaldo/Ambientar tablas de pruebas.txt` enumera columnas para admitir el identificador automático. **No ejecutar ese archivo para probar H01**. Su función original es vaciar y recargar tablas y no copia el historial de cancelaciones.
+1. La vista previa fija la fecha de la caja, consulta las ventas netas y libera la conexión antes del diálogo. Revisar identificadores, horas de alta, cantidades, importes originales y totales. Para desistir usar **Volver sin cancelar**, Escape o cerrar. Volver es la opción predeterminada.
+2. Para confirmar se exige un motivo de hasta 250 caracteres y la acción **Sí, cancelar todas**. La cuenta de Windows identifica al operador. SQL Server registra también el inicio de sesión original. Una cuenta compartida no identifica a una persona concreta.
+3. La transacción serializable bloquea el inventario y vuelve a consultar el grupo con `UPDLOCK, HOLDLOCK` usando la fecha inicial, incluso después de medianoche. Se comparan todas las columnas en orden de `VentaId`. Si algo cambió se requiere una nueva vista previa.
+4. Solo se registran reversiones para las claves confirmadas. Se verifica el detalle del folio, se descuenta la cantidad de `Inventario.Venta` y se suma a `Existencia`. Un fallo de escritura, saldo insuficiente o desbordamiento revierte todo. Los kilos vuelven a granel y el bulto queda abierto. Se conserva la marca de cada línea CSV.
+5. Tras confirmar o desistir se restablecen el modo Cantidad y el foco en ID producto. Si se pierde el acuse del commit se consulta el folio en otra conexión sin repetir la escritura.
 
-## Secuencia y efectos
+## Estructura y compatibilidad
 
-1. La consulta inicial fija la fecha de la caja y cierra su conexión antes del diálogo. La confirmación usa esa misma fecha aunque cambie el día. La pantalla no permite elegir fechas pasadas.
-2. Tras aceptar, una transacción `SERIALIZABLE` bloquea primero el inventario, después las coincidencias con `UPDLOCK, HOLDLOCK`. Se comparan todas las columnas ordenadas por `VentaId`. Cualquier diferencia exige una vista previa nueva.
-3. `DELETE ... OUTPUT DELETED ... INTO` mueve exclusivamente las claves confirmadas al archivo. Se verifica el detalle de ese folio y se suma la cantidad realmente archivada. Se descuenta de `Inventario.Venta` y se suma a `Existencia`. Si falta inventario, el saldo vendido no alcanza, se excede la precisión o falla una escritura, se revierte toda la transacción.
-4. El corte, la búsqueda, las ganancias y la caja siguen leyendo las ventas activas. Se retiran exactamente los importes y márgenes registrados, incluso negativos. No se recalculan con precios nuevos. Las marcas de importación CSV se conservan y los kilos regresan a granel sin cerrar bultos.
-5. El éxito requiere un commit confirmado o la verificación completa del folio desde otra conexión. Un error durante el commit nunca provoca un segundo intento de escritura. La limpieza mantiene el regreso a Cantidad y el foco en ID producto.
+- H01 agrega `dbo.Ventas.VentaId` como bigint IDENTITY único sin renumerar productos, el índice de búsqueda y el tipo de tabla `dbo.IdsVentaCancelacion`. Las cancelaciones anteriores siguen en `dbo.VentasCanceladas`. No se reinserta el histórico ni se inventan motivos.
+- H02 conserva los originales en `dbo.Ventas`. La clave primaria de `dbo.ReversionesVenta` es `VentaId` y referencia la venta. Cada grupo comparte folio, fecha del servidor, motivo y operador.
+- La vista `dbo.VentasNetas` excluye las ventas revertidas. Caja, corte, ganancias, detalle y vista previa la consultan. Se quitan los importes y márgenes originales, incluso negativos, sin recalcular a precios actuales. Revisar cualquier reporte externo que sume `dbo.Ventas` directamente porque mostraría cifras brutas.
+- Para cancelar se requiere ejecución y referencia sobre el tipo, lectura de ventas y vista neta, lectura e inserción de reversiones y lectura y actualización de inventario. Ya no se necesita borrar ventas.
+- No usar `Respaldo/Ambientar tablas de pruebas.txt`. Su operación histórica vacía y recarga tablas sin trasladar las reversiones. Ahora se detiene antes de vaciar tablas si detecta H02.
 
 ## Resultado incierto
 
-Anotar el folio del aviso. No volver a cancelar hasta que se haya conciliado la operación en la misma base. Sustituir el valor de ejemplo y consultar sin lecturas sucias.
+Anotar el folio del aviso. No volver a cancelar hasta conciliar la operación en la misma base. Sustituir el ejemplo y consultar sin lecturas sucias.
 
 ```sql
 DECLARE @Folio uniqueidentifier = '00000000-0000-0000-0000-000000000000';
-SELECT Folio, VentaId, ID, Fecha, Cantidad, Precio, Ganancia, FechaCancelacion, UsuarioSql
-FROM dbo.VentasCanceladas WHERE Folio = @Folio ORDER BY VentaId;
+SELECT r.Folio, v.VentaId, v.ID, v.Fecha, v.Cantidad, v.Precio, v.Ganancia,
+       r.FechaCancelacion, r.Motivo, r.Operador, r.UsuarioSql
+FROM dbo.ReversionesVenta r JOIN dbo.Ventas v ON v.VentaId = r.VentaId
+WHERE r.Folio = @Folio ORDER BY v.VentaId;
+
+-- Solo para folios anteriores a H02
+SELECT * FROM dbo.VentasCanceladas WHERE Folio = @Folio ORDER BY VentaId;
 ```
 
-Si coinciden todas las filas, la cancelación y la reposición quedaron confirmadas juntas. Si la consulta falla, está vacía o difiere, comprobar que la transacción terminó, revisar ventas activas e inventario con el responsable y mantener suspendido el reintento hasta aclararlo.
+Si coinciden todas las filas se confirmaron juntos el grupo y la reposición. Ante una consulta fallida, vacía o distinta, comprobar que terminó la transacción y revisar ventas e inventario con el responsable antes de repetir.
 
 ## Validación en MASCOSHOP_Pruebas
 
-Desde la raíz, con Windows y SDK .NET 8 o compatible, ejecutar `dotnet run --project Pruebas/H01/H01.csproj -c Release` para reglas e interfaz sin conexión.
+- **Sin conexión**. Desde la raíz en Windows ejecutar `dotnet run --project Pruebas/H01/H01.csproj -c Release`.
+- **LocalDB temporal**. Ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1` con SQL Server LocalDB y .NET 8 o compatible. Crea una instancia de nombre aleatorio, prepara la base v2, aplica CSV, H01 y H02, repite migraciones, prueba con datos sintéticos y retira solo esa instancia. GitHub Actions usa este procedimiento en `MASCOSHOP-v2`.
+- **Servidor de pruebas existente**. Respaldar, cerrar las cajas y seleccionar `MASCOSHOP_Pruebas` en SSMS. Verificar el esquema v2 y aplicar en orden [CSV](Respaldo/Migracion_ImportacionVentasCSV.sql), [H01](Respaldo/Migracion_CancelacionVentas.sql) y [H02](Respaldo/Migracion_ReversionesVenta.sql). Con autenticación integrada y permisos de preparación y limpieza, ejecutar `dotnet run --project Pruebas/H01/H01.csproj -c Release -- --sql NOMBRE_INSTANCIA`. Se valida el catálogo y se limpian los productos sintéticos al finalizar. Los casos que requieren un catálogo vacío, archivos o pruebas de índices se reservan para LocalDB temporal.
+- **Interfaz**. Antes de abrir la aplicación apuntar la conexión de `ConexionDB.cs` a `MASCOSHOP_Pruebas`. Revisar el diálogo, la salida sin confirmar y el foco en ID producto. Se conserva la configuración normal de conexión.
 
-Para la integración elegir una de estas dos opciones.
-
-- **Instancia desechable**. Con SQL Server LocalDB instalado, ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1`. Crea una instancia de nombre aleatorio, prepara MASCOSHOP_Pruebas desde el esquema v2, aplica la migración de CSV y dos veces la de H01, ejecuta las pruebas y retira solo esa instancia.
-- **Servidor de pruebas existente**. Respaldar MASCOSHOP_Pruebas, cerrar las cajas de prueba y seleccionar esa base en SSMS. Revisar el esquema v2 y ejecutar `Respaldo/Migracion_ImportacionVentasCSV.sql` y `Respaldo/Migracion_CancelacionVentas.sql`. El segundo script verifica el nombre de la base. Ejecutar `dotnet run --project Pruebas/H01/H01.csproj -c Release -- --sql NOMBRE_INSTANCIA` con autenticación integrada. El programa de pruebas fija y valida el catálogo, crea productos sintéticos y limpia sus datos al terminar. Requiere permisos de preparación y limpieza en esa base. No usar otras cajas durante la medición de totales.
-
-| Caso | Qué verificar |
+| Caso | Comprobación |
 |---|---|
-| T05 | Tres ventas de una unidad con cobros de 90, 90.10 y 90 suman 270.10. Desistir conserva todo. Revisar también que al cerrar se seleccione ID producto. |
-| T06 | Intercalar una cuarta venta impide aplicar el primer aviso. Un desbordamiento de reposición tras archivar deja las cuatro activas. Dos confirmaciones compiten y solo una repone. El corte baja 360.10 y la ganancia 100.10 aunque se cambie el precio vigente. |
-| T07 | Una importación previa conserva su marca. Una confirmación al cambiar de día conserva la fecha inicial. Cancelar 11 kg después de abrir un bulto de 15 kg repone 11 kg a granel. |
+| T05 | Tres ventas de una unidad con cobros de 90, 90.10 y 90 suman 270.10. Conservar otras cantidades, originales y datos de auditoría. Verificar que SQL impide duplicar una reversión. |
+| T06 | Intercalar una venta invalida el aviso. Si falla la reposición, no quedan reversiones. Dos confirmaciones solo reponen una vez. Se simula pérdida del acuse antes y después de un commit real. |
+| T07 | Se conserva la fecha al cruzar medianoche, la venta histórica queda fuera de la vista del día y cancelar 11 kg de un bulto de 15 kg repone el granel. |
+| T09 | Reponer y reintentar el mismo CSV procesa solo pendientes. Tras cancelar, la misma huella omite la línea cancelada y la vigente. Cambiar un byte genera otra huella. Incluir solo pendientes al corregir el archivo. |
+| T23 | Comparar el plan real, lecturas y tiempo del corte con 50,000 ventas sintéticas antes y después de un índice por fecha. Se revierte la transacción de medición. |
 
-GitHub Actions ejecuta la integración de H01 en Windows con LocalDB al cambiar los archivos cubiertos por `.github/workflows/h01.yml` en `MASCOSHOP-v2`. Las pruebas de conciliación inyectan una excepción justo antes y después de un commit real. Comprueban el aviso cuando falta el folio y el reconocimiento de la operación cuando el archivo está completo. No desconectan físicamente la red.
+La pantalla y la prueba T09 comparten la lectura, validación, bitácora y escritura de filas mediante `GestorLotes.ProcesarContenido`. Se mantienen las pruebas de [H03](CAMBIOS_VENTAS.md) y [H04](ALTA_H04.md).
 
-Antes de probar la interfaz verificar que la conexión activa en `ConexionDB.cs` apunta a MASCOSHOP_Pruebas. La configuración normal de la aplicación se conserva.
+## Despliegue
 
-## Alcance del despliegue
-
-El script de migración H01 está limitado a pruebas. No reiniciar la identidad de ventas ni borrar el archivo de cancelaciones. Si se suspende el piloto, deshabilitar las cancelaciones y conservar las tablas para conciliar. La [corrección H03](CAMBIOS_VENTAS.md) protege las entradas simultáneas con una cancelación. Actualizar todas las cajas antes de operar en paralelo.
+Las migraciones H01 y H02 están limitadas a `MASCOSHOP_Pruebas`. El despliegue definitivo requiere una migración de producción revisada y autorizada y actualizar todas las cajas juntas. El código nuevo necesita la vista neta incluso para consultar el corte. Un ejecutable anterior contaría ventas revertidas y podría intentar eliminarlas. No reiniciar la identidad, borrar históricos ni regresar al ejecutable anterior tras una reversión sin conciliar primero.

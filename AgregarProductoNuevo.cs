@@ -1,14 +1,6 @@
 ﻿using MASCOSHOP.Business;
-using MASCOSHOP.DTO;
-using Microsoft.IdentityModel.Tokens;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace MASCOSHOP
 {
@@ -23,49 +15,33 @@ namespace MASCOSHOP
         {
             try
             {
-                var producto = new Productos();
-                var precios = new Precios();
-                ValidarString(comboBox1.Text);
-                producto.Categoria = comboBox1.Text;
-                ValidarString(comboBox2.Text);
-                producto.Subcategoria = comboBox2.Text;
-                ValidarString(textBox3.Text);
-                producto.Producto = textBox3.Text;
-                var numeroProductosComprados = ValidarInt(textBox4.Text);
-                precios.PrecioCompra = ValidarDecimal(textBox5.Text);
-                precios.PrecioVenta = ValidarDecimal(textBox6.Text);
+                button1.Enabled = false;
+                if (!int.TryParse(textBox4.Text, out int cantidad))
+                    throw new InvalidOperationException("Escriba una cantidad inicial entera.");
+                if (!decimal.TryParse(textBox5.Text, out decimal compra))
+                    throw new InvalidOperationException("Revise el precio de compra.");
+                if (!decimal.TryParse(textBox6.Text, out decimal venta))
+                    throw new InvalidOperationException("Revise el precio de venta.");
 
-                var gestorProductos = new GestorProductos();
-                producto.ID = gestorProductos.ObtenerIdNuevoProducto();
-                precios.ID = producto.ID;
-
-                gestorProductos.AgregarProductoNuevo(producto);
-
-                var gestorInventario = new GestorInventario();
-                gestorInventario.AgregarInventarioNuevo(producto.ID, numeroProductosComprados);
-
-                var gestorPrecios = new GestorPrecios();
-                gestorPrecios.AgregarPrecioNuevo(precios);
-
-                MessageBox.Show("Producto Agregado exitosamente, El nuevo ID es: " + producto.ID);
-            }
-            catch (InvalidOperationException ex)
-            {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                int id = new GestorProductos().DarDeAlta(comboBox1.Text, comboBox2.Text,
+                    textBox3.Text, cantidad, compra, venta);
                 LimpiarCampos();
+                MessageBox.Show(this, $"Producto agregado con ID {id}.", "Alta de producto");
+            }
+            catch (AltaInciertaException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Verificar alta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al procesar la venta:\n" + ex.Message);
-                LimpiarCampos();
+                MessageBox.Show(this, ex.Message, "Alta no realizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
-                LimpiarCampos();
+                if (!IsDisposed) button1.Enabled = true;
             }
         }
-    
-
 
         private void textBox4_TextChanged(object sender, EventArgs e)
         {
@@ -91,62 +67,12 @@ namespace MASCOSHOP
                 comboBox2.Items.Clear();
                 comboBox2.Items.AddRange(subCategorias.ToArray());
             }
-            catch (InvalidOperationException ex)
-            {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
-            }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al procesar la venta:\n" + ex.Message);
+                MessageBox.Show(this, ex.Message, "Error al cargar las categorías", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
-        private static decimal ValidarDecimal(string stringDecimalValidar)
-        {
-            if (stringDecimalValidar.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"El decimal={stringDecimalValidar} esta vacia");
-            }
-            if (!decimal.TryParse(stringDecimalValidar, out decimal decimalValidar))
-            {
-                throw new InvalidOperationException(
-                    $"El decimal={stringDecimalValidar} es incorrecta");
-            }
-            if (decimalValidar <= 0)
-            {
-                throw new InvalidOperationException(
-                    $"El decimal={stringDecimalValidar} debe ser mayor a ceros");
-            }
-            return decimalValidar;
 
-        }
-        private static int ValidarInt(string stringIntValidar)
-        {
-            if (stringIntValidar.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"El entero={stringIntValidar} esta vacia");
-            }
-            if (!int.TryParse(stringIntValidar, out int intValidar))
-            {
-                throw new InvalidOperationException(
-                    $"El entero={stringIntValidar} es incorrecto");
-            }
-            if (intValidar <= 0)
-            {
-                throw new InvalidOperationException(
-                    $"El entero={stringIntValidar} debe ser mayor a ceros");
-            }
-            return intValidar;
-        }
-        private static void ValidarString(string stringValidar)
-        {
-            if (stringValidar.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"El campo={stringValidar} esta vacio");
-            }
-        }
         private void LimpiarCampos()
         {
             comboBox1.Text = "";

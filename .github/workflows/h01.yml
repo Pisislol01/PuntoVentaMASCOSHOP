@@ -1,4 +1,4 @@
-name: H01 y H03 - Cancelación e inventario en MASCOSHOP_Pruebas
+name: H01 a H04 - Ventas, inventario y altas en MASCOSHOP_Pruebas
 on:
   push:
     branches: [MASCOSHOP-v2]
@@ -6,6 +6,12 @@ on:
       - '.github/workflows/h01.yml'
       - 'Pruebas/H01/**'
       - 'Respaldo/Migracion_CancelacionVentas.sql'
+      - 'Respaldo/Migracion_ReversionesVenta.sql'
+      - 'Business/GestorLotes.cs'
+      - 'Respaldo/ConciliarAltasProductos.sql'
+      - 'AgregarProductoNuevo.cs'
+      - 'Business/GestorProductos.cs'
+      - 'Business/GestorPrecios.cs'
       - 'ConexionDB*.cs'
       - 'DTO/CancelacionVenta.cs'
       - 'Business/GestorVentas.cs'
@@ -31,6 +37,6 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '8.0.x'
-      - name: Probar cancelaciones y movimientos concurrentes con SQL Server LocalDB
+      - name: Probar ventas, movimientos concurrentes y altas con SQL Server LocalDB
         shell: powershell
         run: .\Pruebas\H01\ProbarLocalDB.ps1

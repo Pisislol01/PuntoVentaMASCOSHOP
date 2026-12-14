@@ -27,7 +27,7 @@ namespace MASCOSHOP
             try
             {
                 AbrirConexion();
-                cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM Ventas WHERE Fecha = @Fecha", cn);
+                cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM dbo.VentasNetas WHERE Fecha = @Fecha", cn);
                 cmd.Parameters.AddWithValue("@Fecha", fecha.ToString("yyyy-MM-dd"));
 
                 SqlDataReader leer = cmd.ExecuteReader();
@@ -155,58 +155,6 @@ namespace MASCOSHOP
                 CerrarConexion();
             }
         }
-        public void InsertProducto(Productos Pdt)
-        {
-            try
-            {
-                AbrirConexion();
-                using (var cmd = new SqlCommand(
-                    "Insert Into Productos(" +
-                    "ID, Categoria, Subcategoria, Producto, TimeStampAlta) " +
-                    "values (@ID,@Categoria,@Subcategoria,@Producto,@TimeStampAlta)", cn))
-                {
-                    cmd.Parameters.AddWithValue("@ID", Pdt.ID);
-                    cmd.Parameters.AddWithValue("@Categoria", Pdt.Categoria);
-                    cmd.Parameters.AddWithValue("@Subcategoria", Pdt.Subcategoria);
-                    cmd.Parameters.AddWithValue("@Producto", Pdt.Producto);
-                    cmd.Parameters.AddWithValue("@TimeStampAlta", DateTime.Now);
-                    int filas = cmd.ExecuteNonQuery();
-                    if(filas != 1)
-                        throw new InvalidOperationException("No se insertó ninguna fila al registrar el producto.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException("Error al insertar un Producto, Mensaje de error: " + ex.ToString());
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public int ObtenerIdNuevoProducto()
-        {
-            int id = 0;
-            try
-            {
-                AbrirConexion();
-                cmd = new SqlCommand(string.Format("select max(ID) from Productos"), cn);
-                SqlDataReader leer = cmd.ExecuteReader();
-                if (leer.Read())
-                {
-                    id = leer.GetInt32(0);
-                }
-                return id+1;
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException("Error al buscar el ID nuevo en Productos, Mensaje de error: " + ex.ToString());
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
         public int SelectIdMaxAjuste()
         {
             int id = 0;
@@ -254,66 +202,6 @@ namespace MASCOSHOP
             catch (SqlException ex)
             {
                 throw new InvalidOperationException("Error al buscar el ID máximo de las compras. Detalles: " + ex.Message, ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public void InsertInventario(int idNuevoProducto,int numeroProductosComprados)
-        {
-            try
-            {
-                AbrirConexion();
-                using(var cmd = new SqlCommand(
-                    "Insert Into dbo.Inventario(" +
-                    "ID, Compra_ini, Compra, Venta, Existencia, TimeStampUltimaModificacion) " +
-                    "values (@ID,@Compra_ini,@Compra,@venta,@Existencia,@TimeStampUltimaModificacion)",
-                    cn))
-                {
-                    cmd.Parameters.AddWithValue("@ID", idNuevoProducto);
-                    cmd.Parameters.AddWithValue("@Compra_ini", 0);
-                    cmd.Parameters.AddWithValue("@Compra", numeroProductosComprados);
-                    cmd.Parameters.AddWithValue("@Venta", 0);
-                    cmd.Parameters.AddWithValue("@Existencia", numeroProductosComprados);
-                    cmd.Parameters.AddWithValue("@TimeStampUltimaModificacion", DateTime.Now);
-                    int filas = cmd.ExecuteNonQuery();
-                    if (filas != 1)
-                        throw new InvalidOperationException("No se insertó ninguna fila al registrar el inventario.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException("Error al insertar un Producto, Mensaje de error: " + ex.ToString());
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public void InsertPrecios(Precios Prc)
-        {
-            try
-            {
-                AbrirConexion();
-                using(var cmd = new SqlCommand(
-                    "Insert Into Precios(" +
-                    "ID, Precio_compra, Precio_venta, TimeStampAlta,TimeStampUltimaModificacion) " +
-                    "values (@ID,@PrecioCompra,@PrecioVenta,@TimeStampAlta,@TimeStampUltimaModificacion)", cn))
-                {
-                    cmd.Parameters.AddWithValue("@ID", Prc.ID);
-                    cmd.Parameters.AddWithValue("@PrecioCompra", Prc.PrecioCompra);
-                    cmd.Parameters.AddWithValue("@PrecioVenta", Prc.PrecioVenta);
-                    cmd.Parameters.AddWithValue("@TimeStampAlta", DateTime.Now);
-                    cmd.Parameters.AddWithValue("@TimeStampUltimaModificacion", DateTime.Now);
-                    int filas = cmd.ExecuteNonQuery();
-                    if (filas != 1)
-                        throw new InvalidOperationException("No se insertó ninguna fila al registrar los precios.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException("Error al insertar Precios, Mensaje de error: " + ex.ToString());
             }
             finally
             {
@@ -397,7 +285,7 @@ namespace MASCOSHOP
             {
                 AbrirConexion();
 
-                using (var cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM Ventas", cn))
+                using (var cmd = new SqlCommand("SELECT COALESCE(SUM(Cantidad), 0), COALESCE(SUM(Precio), 0), COALESCE(SUM(Ganancia), 0) FROM dbo.VentasNetas", cn))
                 using (var reader = cmd.ExecuteReader())
                 {
                     if (reader.Read())
@@ -611,7 +499,7 @@ namespace MASCOSHOP
                 AbrirConexion();
                 cmd = new SqlCommand(
                     "SELECT v.ID, p.Producto, v.Cantidad, v.Precio, v.Ganancia, v.Fecha " +
-                    "FROM Productos p JOIN Ventas v ON p.ID = v.ID " +
+                    "FROM Productos p JOIN dbo.VentasNetas v ON p.ID = v.ID " +
                     "WHERE v.Fecha = @Fecha " +
                     "ORDER BY v.TimeStampUltimaModificacion", cn);
                 cmd.Parameters.AddWithValue("@Fecha", Fecha.ToString("yyyy-MM-dd"));

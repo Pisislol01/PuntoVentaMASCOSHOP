@@ -26,7 +26,7 @@ namespace MASCOSHOP.DTO
                 throw new InvalidOperationException("No hay ventas de hoy con ese producto y cantidad.");
         }
 
-        // Tanto la vista previa como la relectura y el archivo se ordenan por VentaId.
+        // Tanto la vista previa como la relectura y la consulta del folio se ordenan por VentaId.
         internal void ValidarCoincidencias(IReadOnlyList<VentaParaCancelar> actuales)
         {
             if (!Ventas.SequenceEqual(actuales))
@@ -39,6 +39,6 @@ namespace MASCOSHOP.DTO
     {
         internal CancelacionInciertaException(Guid folio, Exception causa)
             : base($"No se pudo verificar la confirmación de la cancelación.\nFolio: {folio}\n" +
-                   "No repita la operación. Consulte el folio en VentasCanceladas antes de continuar.", causa) { }
+                   "No repita la operación. Consulte el folio en ReversionesVenta antes de continuar.", causa) { }
     }
 }

@@ -3,6 +3,7 @@ using MASCOSHOP.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -53,13 +54,18 @@ namespace MASCOSHOP.Business
 
         private static void ValidarEntrada(int id, decimal cantidad, DateTime fecha)
         {
+            ValidarProductoYCantidad(id, cantidad);
+            if (fecha.Date > DateTime.Today)
+                throw new InvalidOperationException("No se permiten fechas futuras.");
+        }
+
+        private static void ValidarProductoYCantidad(int id, decimal cantidad)
+        {
             if (id <= 0) throw new InvalidOperationException("El ID debe ser mayor a cero.");
             if (cantidad <= 0 || cantidad > MaximoDecimal)
                 throw new InvalidOperationException("La cantidad o importe debe ser positivo y caber en DECIMAL(10,2).");
             if (cantidad != Redondear(cantidad))
                 throw new InvalidOperationException("Use como máximo dos decimales.");
-            if (fecha.Date > DateTime.Today)
-                throw new InvalidOperationException("No se permiten fechas futuras.");
         }
 
         private Precios ObtenerPreciosValidos(Microsoft.Data.SqlClient.SqlTransaction tx, int id)
@@ -89,12 +95,22 @@ namespace MASCOSHOP.Business
         public CancelacionVenta PrepararCancelacion(int idProducto, decimal cantidad)
         {
             var fecha = DateTime.Today;
-            ValidarEntrada(idProducto, cantidad, fecha);
+            ValidarProductoYCantidad(idProducto, cantidad);
             return new CancelacionVenta(conexion.ConsultarCancelacion(idProducto, cantidad, fecha));
         }
 
-        public void ConfirmarCancelacion(CancelacionVenta solicitud)
+        internal static bool MotivoValido(string motivo) =>
+            !string.IsNullOrWhiteSpace(motivo) && motivo.Length <= 250;
+
+        public void ConfirmarCancelacion(CancelacionVenta solicitud, string motivo)
         {
+            if (!MotivoValido(motivo))
+                throw new InvalidOperationException("Indique el motivo de cancelación (máximo 250 caracteres).");
+            using var identidad = WindowsIdentity.GetCurrent();
+            string operador = identidad.Name;
+            if (string.IsNullOrWhiteSpace(operador) || operador.Length > 256)
+                throw new InvalidOperationException("No se pudo identificar la cuenta de Windows del operador.");
+
             // El diálogo ya se cerró. Mismo orden de bloqueo que una venta normal.
             try
             {
@@ -105,7 +121,7 @@ namespace MASCOSHOP.Business
                         solicitud.CantidadUnitaria, solicitud.Fecha, tx);
                     solicitud.ValidarCoincidencias(actuales);
 
-                    var revertidas = conexion.ArchivarVentas(tx, solicitud);
+                    var revertidas = conexion.RegistrarReversiones(tx, solicitud, motivo.Trim(), operador);
                     solicitud.ValidarCoincidencias(revertidas);
                     GestorInventario.ReponerCancelacion(inventario, revertidas.Sum(v => v.Cantidad));
                     conexion.GuardarInventarioVenta(tx, inventario);

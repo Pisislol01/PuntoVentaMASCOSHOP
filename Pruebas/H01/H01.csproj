@@ -6,6 +6,7 @@
     <AssemblyName>MASCOSHOP.Pruebas.H01</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../Respaldo/ConciliarAltasProductos.sql" Link="ConciliarAltasProductos.sql" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../MASCOSHOP.csproj" />
   </ItemGroup>
 </Project>

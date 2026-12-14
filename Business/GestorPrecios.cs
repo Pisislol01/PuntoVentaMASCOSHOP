@@ -32,10 +32,6 @@ namespace MASCOSHOP.Business
         {
             return precio / precioVenta;
         }
-        public void AgregarPrecioNuevo(Precios precios)
-        {
-            conexion.InsertPrecios(precios);
-        }
         public void ActualizarPreciosID(Precios precios)
         {
             conexion.UpdatePrecios(precios);

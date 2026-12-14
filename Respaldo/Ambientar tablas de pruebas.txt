@@ -1,3 +1,8 @@
+-- No vaciar parcialmente un entorno H02 ni importar como activas ventas ya revertidas.
+IF OBJECT_ID(N'MASCOSHOP_Pruebas.dbo.ReversionesVenta', N'U') IS NOT NULL
+    OR OBJECT_ID(N'MASCOSHOP.dbo.ReversionesVenta', N'U') IS NOT NULL
+    THROW 51023, N'Este script histórico no es compatible con H02. Use una instancia de pruebas aislada.', 1;
+
 /*===================================================================*/
 /*==============AMBIENTAR TABLAS DE PRUEBAS==========================*/
 /*===================================================================*/
