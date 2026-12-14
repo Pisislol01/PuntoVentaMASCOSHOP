@@ -79,5 +79,6 @@ INSERT INTO [MASCOSHOP_Pruebas].[dbo].Inventario
   FROM [MASCOSHOP].[dbo].RelacionCroquetaBulto
 /*===================================================================*/
   INSERT INTO [MASCOSHOP_Pruebas].[dbo].Ventas
-  SELECT *
+    (ID, Cantidad, Precio, Ganancia, Fecha, TimeStampUltimaModificacion, TimeStampAlta)
+  SELECT ID, Cantidad, Precio, Ganancia, Fecha, TimeStampUltimaModificacion, TimeStampAlta
   FROM [MASCOSHOP].[dbo].Ventas

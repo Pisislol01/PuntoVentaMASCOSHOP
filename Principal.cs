@@ -16,6 +16,8 @@ namespace MASCOSHOP
 {
     public partial class Principal : Form
     {
+        private bool limpiandoCampos;
+
         public Principal()
         {
             InitializeComponent();
@@ -55,6 +57,14 @@ namespace MASCOSHOP
                 {
                     CancelarVenta(intValidar, decimalValidar);
                 }
+            }
+            catch (CancelacionInciertaException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Verificar cancelación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex) when (RBCancelarVenta.Checked)
+            {
+                MessageBox.Show(this, ex.Message, "Cancelación no realizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (InvalidOperationException ex)
             {
@@ -113,16 +123,15 @@ namespace MASCOSHOP
         }
         private void CancelarVenta(int idProducto, decimal cantidad)
         {
-            var gv = new GestorVentas();
-            var ventasCancelar = gv.ObtenerTotalVentasCancelar(idProducto, cantidad);
-            MessageBox.Show($"Se cancelaran en total {ventasCancelar.ID} ventas " +
-                $"cantidad {ventasCancelar.Cantidad} " +
-                $"precio {ventasCancelar.Precio} " +
-                $"ganancia {ventasCancelar.Ganancia}");
-            gv.EliminarVentasPorIdCantidadFecha(idProducto, cantidad);
-            var gi = new GestorInventario();
-            gi.ActualizarInventarioCancelarVenta(idProducto, ventasCancelar.Cantidad);
-            MessageBox.Show("Ventas eliminadas con éxito.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var gestor = new GestorVentas();
+            var solicitud = gestor.PrepararCancelacion(idProducto, cantidad);
+            using var detalle = new ConfirmarCancelacion(solicitud);
+            if (detalle.ShowDialog(this) != DialogResult.Yes) return;
+
+            gestor.ConfirmarCancelacion(solicitud);
+            MessageBox.Show(this, $"Ventas canceladas: {solicitud.Ventas.Count}. " +
+                $"Cantidad repuesta: {solicitud.CantidadTotal:0.00}.\nFolio: {solicitud.Folio}",
+                "Cancelación confirmada", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         private void AgregarProducto(int idProducto, decimal cantidad)
         {
@@ -172,6 +181,8 @@ namespace MASCOSHOP
         }
         private void InformarProducto()
         {
+            // Una desconexión al confirmar no debe disparar más consultas durante la limpieza.
+            if (limpiandoCampos) return;
             try
             {
                 int idProducto = 1;
@@ -252,13 +263,18 @@ namespace MASCOSHOP
         }
         private void LimpiarCampos()
         {
-            textBox1.Text = "";
-            textBox2.Text = "";
-            textBox3.Text = "";
-            textBox4.Text = "";
-            textBox5.Text = "";
-            textBox6.Text = "";
-            RBCantidad.Checked = true;
+            limpiandoCampos = true;
+            try
+            {
+                LimpiarCamposVenta();
+                textBox4.Clear();
+                textBox5.Clear();
+                textBox6.Clear();
+            }
+            finally
+            {
+                limpiandoCampos = false;
+            }
         }
         private void LimpiarCamposVenta()
         {
