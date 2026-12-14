@@ -56,82 +56,6 @@ namespace MASCOSHOP
                 CerrarConexion();
             }
         }
-        public void UpddateInventarioID(Inventario Inv)
-        {
-            try
-            {
-                AbrirConexion();
-
-                using var cmd = new SqlCommand("UPDATE Inventario " +
-                    "SET Compra_ini = @CompraIni, " +
-                    "Compra = @Compra, " +
-                    "Venta = @Venta, " +
-                    "Existencia = @Existencia, " +
-                    "TimeStampUltimaModificacion = @TimeStampUltimaModificacion " +
-                    "WHERE ID = @ID", cn);
-
-                cmd.Parameters.AddWithValue("@CompraIni", Inv.CompraIni);
-                cmd.Parameters.AddWithValue("@Compra", Inv.Compra);
-                cmd.Parameters.AddWithValue("@Venta", Inv.Venta);
-                cmd.Parameters.AddWithValue("@Existencia", Inv.Existencia);
-                cmd.Parameters.AddWithValue("@TimeStampUltimaModificacion", DateTime.Now);
-                cmd.Parameters.AddWithValue("@ID", Inv.ID);
-
-                int filas = cmd.ExecuteNonQuery();
-                if (filas != 1)
-                {
-                    throw new InvalidOperationException("No se actualizó el inventario con el ID: " + Inv.ID + ". Filas afectadas: " + filas);
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException("Error al actualizar en el inventario con el ID: " + Inv.ID + " Mensaje de error: " + ex.ToString());
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public void UpddateInventarioID2(Inventario inv)
-        {
-            try
-            {
-                AbrirConexion();
-                using var cmd = new SqlCommand(@"
-                UPDATE Inventario 
-                   SET Compra_ini                 = @CompraIni
-                     , Compra                     = @Compra
-                     , Venta                      = @Venta
-                     , Existencia                 = @Existencia
-                     , TimeStampUltimaModificacion = @Modificado
-                 WHERE ID = @ID",
-                     cn);
-
-                // Parámetros para evitar inyección y formateos incorrectos
-                cmd.Parameters.AddWithValue("@CompraIni", inv.CompraIni);
-                cmd.Parameters.AddWithValue("@Compra", inv.Compra);
-                cmd.Parameters.AddWithValue("@Venta", inv.Venta);
-                cmd.Parameters.AddWithValue("@Existencia", inv.Existencia);
-                cmd.Parameters.AddWithValue("@Modificado", DateTime.Now);
-                cmd.Parameters.AddWithValue("@ID", inv.ID);
-
-                int filas = cmd.ExecuteNonQuery();
-                if (filas != 1)
-                {
-                    throw new InvalidOperationException(
-                        $"No se actualizó inventario (ID={inv.ID}). Filas afectadas: {filas}.");
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException(
-                    $"Error SQL al actualizar inventario (ID={inv.ID}): {ex.Message}", ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
         public void UpdatePrecios(Precios prc)
         {
             try
@@ -159,51 +83,6 @@ namespace MASCOSHOP
             {
                 throw new InvalidOperationException(
                     $"Error SQL al actualizar los Precios (ID={prc.ID}): {ex.Message}", ex);
-            }
-            finally
-            {
-                CerrarConexion();
-            }
-        }
-        public Inventario SelectInventarioID2(int idProducto)
-        {
-            try
-            {
-                AbrirConexion();
-
-                using (var cmd = new SqlCommand(@"
-            SELECT Compra_ini, Compra, Venta, Existencia,
-                   TimeStampAlta, TimeStampUltimaModificacion
-              FROM Inventario
-             WHERE ID = @ID", cn))
-                {
-                    cmd.Parameters.AddWithValue("@ID", idProducto);
-
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        if (!reader.Read())
-                        {
-                            throw new InvalidOperationException(
-                                $"No existe inventario para el producto con ID={idProducto}.");
-                        }
-                        var inventario = new Inventario
-                        {
-                            ID = idProducto,
-                            CompraIni = reader.GetDecimal(0),
-                            Compra = reader.GetDecimal(1),
-                            Venta = reader.GetDecimal(2),
-                            Existencia = reader.GetDecimal(3),
-                            TimeStampAlta = reader.GetDateTime(4),
-                            TimeStampUltimaModificacion = reader.GetDateTime(5)
-                        };
-                        return inventario;
-                    }
-                }
-            }
-            catch (SqlException ex)
-            {
-                throw new InvalidOperationException(
-                    $"Error SQL al leer inventario para ID={idProducto}: {ex.Message}", ex);
             }
             finally
             {
@@ -387,7 +266,7 @@ namespace MASCOSHOP
             {
                 AbrirConexion();
                 using(var cmd = new SqlCommand(
-                    "Insert Into Inventario(" +
+                    "Insert Into dbo.Inventario(" +
                     "ID, Compra_ini, Compra, Venta, Existencia, TimeStampUltimaModificacion) " +
                     "values (@ID,@Compra_ini,@Compra,@venta,@Existencia,@TimeStampUltimaModificacion)",
                     cn))

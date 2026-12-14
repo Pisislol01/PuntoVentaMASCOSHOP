@@ -10,7 +10,7 @@ using static MASCOSHOP.Pruebas.H01.Program;
 
 namespace MASCOSHOP.Pruebas.H01;
 
-internal static class Integracion
+internal static partial class Integracion
 {
     private sealed class ConexionSinAcuse(string cadena, bool aplicar) : ConexionDB(cadena)
     {
@@ -77,7 +77,7 @@ internal static class Integracion
             var conexion = new ConexionDB(cadena);
             var gestor = new GestorVentas(conexion);
             var hoy = DateTime.Today;
-            Inventario Saldo(int producto) => conexion.EnTransaccionVenta(tx => conexion.LeerInventarioVenta(tx, producto));
+            Inventario Saldo(int producto) => conexion.EnTransaccionInventario(tx => conexion.LeerInventarioVenta(tx, producto));
             int Filas(DateTime fecha) => gestor.ObtenerVentasPorFecha2(fecha).Count(v => v.ID == id);
 
             gestor.ProcesarVenta(id, 1, hoy.AddDays(-1), huella, 1);
@@ -157,6 +157,8 @@ internal static class Integracion
             Comprobar(despues.Intentos == 1 && conexion.CancelacionConfirmada(verificada) &&
                 Filas(hoy) == 0 && Saldo(id).Existencia == 25 && Saldo(id).Venta == 0,
                 "T06 falta el acuse después del commit: confirma por folio y repone una sola vez");
+
+            ProbarInventario(cadena, id, huella, EjecutarSql);
         }
         finally
         {

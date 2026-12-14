@@ -66,6 +66,11 @@ namespace MASCOSHOP
             {
                 MessageBox.Show(this, ex.Message, "Cancelación no realizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            catch (Exception ex) when (RBAgregarProducto.Checked)
+            {
+                MessageBox.Show(this, ex.Message + "\nRevise el saldo antes de repetir la entrada.",
+                    "Entrada de inventario sin confirmar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             catch (InvalidOperationException ex)
             {
                 MostrarError(ex.Message + " ¡ESTUPID@!");
@@ -137,7 +142,7 @@ namespace MASCOSHOP
         {
             var gi = new GestorInventario();
             gi.AgregarProductoInventario(idProducto, cantidad);
-            MessageBox.Show("Se agrego el producto de manera exitosa.");
+            MessageBox.Show("Entrada de inventario registrada correctamente.");
         }
         private void button3_Click(object sender, EventArgs e)
         {

@@ -45,6 +45,13 @@ internal static class Program
 
     private static void ProbarReglas()
     {
+        // Ningún dato inválido debe intentar abrir siquiera una conexión.
+        var entradas = new GestorInventario(new ConexionDB(string.Empty));
+        Rechazar(() => entradas.AgregarProductoInventario(0, 1), "ID", "T13 ID inválido");
+        Rechazar(() => entradas.AgregarProductoInventario(42, 0), "positiva", "T13 cantidad cero");
+        Rechazar(() => entradas.AgregarProductoInventario(42, -1), "positiva", "T13 cantidad negativa");
+        Rechazar(() => entradas.AgregarProductoInventario(42, 100000000m), "exceder", "T13 cantidad fuera de rango");
+
         var fecha = new DateTime(2026, 12, 5);
         var alta = fecha.AddHours(23).AddMinutes(59);
         var a = new VentaParaCancelar(1, 42, 1m, 90, 25, fecha, alta, alta);
