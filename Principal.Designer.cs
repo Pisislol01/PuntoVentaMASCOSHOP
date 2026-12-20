@@ -132,8 +132,8 @@ namespace MASCOSHOP
             // textBox3
             // 
             textBox3.Location = new System.Drawing.Point(164, 121);
-            textBox3.MaxLength = 9;
             textBox3.Name = "textBox3";
+            textBox3.PlaceholderText = "Ej. 1.25";
             textBox3.Size = new System.Drawing.Size(126, 23);
             textBox3.TabIndex = 2;
             textBox3.TextChanged += textBox3_TextChanged;

@@ -16,6 +16,7 @@ namespace MASCOSHOP
         public BuscarVentas()
         {
             InitializeComponent();
+            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
         }
 
         private void button1_Click(object sender, EventArgs e)

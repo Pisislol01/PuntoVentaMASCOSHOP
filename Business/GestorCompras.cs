@@ -10,9 +10,11 @@ namespace MASCOSHOP.Business
     internal class GestorCompras
     {
         private readonly ConexionDB conexion;
-        public GestorCompras()
+        public GestorCompras() : this(new ConexionDB()) { }
+
+        internal GestorCompras(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
         public Compras ObtenerTotalCompras()
         {
@@ -20,6 +22,7 @@ namespace MASCOSHOP.Business
         }
         public void AgregarNuevaCompra(string descripcion, decimal importe)
         {
+            importe = CapturaDecimal.Dinero(importe, "Importe de compra");
             var nuevaCompra = new Compras
             {
                 ID = conexion.SelectIdMaxCompras() + 1,

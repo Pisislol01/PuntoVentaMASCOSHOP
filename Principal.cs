@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using System.Globalization;
+using static MASCOSHOP.Business.CapturaDecimal;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -17,6 +17,7 @@ namespace MASCOSHOP
     public partial class Principal : Form
     {
         private bool limpiandoCampos;
+        private decimal? precioMostrado;
 
         public Principal()
         {
@@ -73,7 +74,7 @@ namespace MASCOSHOP
             }
             catch (InvalidOperationException ex)
             {
-                MostrarError(ex.Message + " ¡ESTUPID@!");
+                MostrarError(ex.Message);
             }
             catch (Exception ex)
             {
@@ -93,20 +94,20 @@ namespace MASCOSHOP
             {
                 var gestorVentas = new GestorVentas();
                 var ventas = gestorVentas.ObtenerVentasPorFecha(DateTime.Today);
-                textBox4.Text = ventas.Precio.ToString("C");
+                textBox4.Text = Moneda(ventas.Precio);
                 var gestorAjustes = new GestorAjustes();
                 var ajustes = gestorAjustes.ObtenerAjustesPorFecha(DateTime.Today);
-                textBox6.Text = gestorVentas.ObtenerGananciaTotal(ventas, ajustes).ToString("C");
+                textBox6.Text = Moneda(gestorVentas.ObtenerGananciaTotal(ventas, ajustes));
                 var gestorCompras = new GestorCompras();
                 var totalCompras = gestorCompras.ObtenerTotalCompras();
                 var totalVentas = gestorVentas.ObtenerTotalVentas();
                 var totalAjustes = gestorAjustes.ObtenerTotalAjustes();
-                textBox5.Text = gestorVentas.ObtenerEfectivoReal(totalVentas, totalCompras, totalAjustes).ToString("C");
+                textBox5.Text = Moneda(gestorVentas.ObtenerEfectivoReal(totalVentas, totalCompras, totalAjustes));
 
             }
             catch (InvalidOperationException ex)
             {
-                MostrarError(ex.Message + " ¡ESTUPID@!");
+                MostrarError(ex.Message);
             }
             catch (Exception ex)
             {
@@ -135,14 +136,14 @@ namespace MASCOSHOP
 
             gestor.ConfirmarCancelacion(solicitud, detalle.Motivo);
             MessageBox.Show(this, $"Ventas canceladas: {solicitud.Ventas.Count}. " +
-                $"Cantidad repuesta: {solicitud.CantidadTotal:0.00}.\nFolio: {solicitud.Folio}",
+                $"Cantidad repuesta: {Texto(solicitud.CantidadTotal)}.\nFolio: {solicitud.Folio}",
                 "Cancelación confirmada", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         private void AgregarProducto(int idProducto, decimal cantidad)
         {
             var gi = new GestorInventario();
             gi.AgregarProductoInventario(idProducto, cantidad);
-            MessageBox.Show("Entrada de inventario registrada correctamente.");
+            MessageBox.Show($"Entrada registrada. Cantidad {Texto(cantidad)}.");
         }
         private void button3_Click(object sender, EventArgs e)
         {
@@ -187,32 +188,38 @@ namespace MASCOSHOP
         private void InformarProducto()
         {
             // Una desconexión al confirmar no debe disparar más consultas durante la limpieza.
+            precioMostrado = null;
             if (limpiandoCampos) return;
+            if (textBox1.Text.Length == 0)
+            {
+                textBox2.Clear();
+                return;
+            }
             try
             {
-                int idProducto = 1;
-                decimal cantidadOPrecio = 1;
-                if (textBox1.Text != "")
-                {
-                    idProducto = ValidarIdProducto();
-                }
-                if (textBox3.Text != "")
-                {
-                    cantidadOPrecio = ValidarCantidad2();
-                }
-                var gp = new GestorProductos();
-                var producto = gp.ObtenerProductoID(idProducto);
-                var gpr = new GestorPrecios();
-                var precio = gpr.ObtenerPrecios(idProducto);
-
+                int idProducto = ValidarIdProducto();
+                bool capturado = textBox3.Text.Length > 0;
+                decimal valor = capturado ? ValidarCantidad() : 1m;
+                var producto = new GestorProductos().ObtenerProductoID(idProducto);
+                var gestor = new GestorPrecios();
+                decimal unitario = gestor.ObtenerPrecios(idProducto).PrecioVenta;
                 var modo = ObtenerModoDeVenta();
-
-                decimal precioVenta = gpr.CalcularPrecio(precio.PrecioVenta, cantidadOPrecio, modo);
-                textBox2.Text = producto.Producto + " - " + precioVenta.ToString("C");
+                decimal total = capturado ? gestor.CalcularPrecio(unitario, valor, modo) : unitario;
+                string detalle = Moneda(total);
+                if (capturado)
+                {
+                    decimal cantidad = modo == ModoVenta.Precio
+                        ? GestorVentas.CantidadPorImporte(valor, unitario) : valor;
+                    detalle = modo == ModoVenta.Otro
+                        ? $"Cantidad {Texto(cantidad)} · Precio unitario {Moneda(unitario)}"
+                        : $"Total {Moneda(total)} · Cantidad {Texto(cantidad)}";
+                    precioMostrado = unitario;
+                }
+                textBox2.Text = $"{detalle} · {producto.Producto}";
             }
             catch (InvalidOperationException ex)
             {
-                textBox2.Text = ex.Message + " ¡ESTUPID@!";
+                textBox2.Text = ex.Message;
             }
             catch (Exception ex)
             {
@@ -308,49 +315,22 @@ namespace MASCOSHOP
         }
         private decimal ValidarCantidad()
         {
-            if (textBox3.Text.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={textBox3.Text} esta vacia");
-            }
-            if (!decimal.TryParse(textBox3.Text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
-                CultureInfo.CurrentCulture, out decimal decimalValidar))
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={textBox3.Text} es incorrecta");
-            }
-            if (decimalValidar <= 0)
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={textBox3.Text} debe ser mayor a ceros");
-            }
-            return decimalValidar;
+            string campo = RBPrecio.Checked ? "Importe" : "Cantidad";
+            return Cantidad(Leer(textBox3.Text, campo), campo);
+        }
+        private decimal PrecioEnPantalla() => precioMostrado ??
+            throw new InvalidOperationException("Revise la cantidad y el precio antes de confirmar.");
 
-        }
-        private decimal ValidarCantidad2()
-        {
-            if (textBox3.Text.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={textBox3.Text} esta vacia");
-            }
-            if (!decimal.TryParse(textBox3.Text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
-                CultureInfo.CurrentCulture, out decimal decimalValidar))
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={textBox3.Text} es incorrecta");
-            }
-            return decimalValidar;
-        }
         private void ProcesarVenta(int idProducto, decimal cantidad)
         {
-            var venta = new GestorVentas().ProcesarVenta(idProducto, cantidad, DateTime.Today);
-            MessageBox.Show($"Venta registrada con éxito. Total: {venta.Precio:C}.");
+            var venta = new GestorVentas().ProcesarVenta(idProducto, cantidad, DateTime.Today,
+                precioMostrado: PrecioEnPantalla());
+            MessageBox.Show($"Venta registrada con éxito. Total: {Moneda(venta.Precio)}.");
         }
         private void ProcesarVentaPrecio(int idProducto, decimal precio)
         {
-            var venta = new GestorVentas().ProcesarVentaPorPrecio(idProducto, precio, DateTime.Today);
-            MessageBox.Show($"Venta registrada con éxito. Cantidad: {venta.Cantidad:0.00}. Total: {venta.Precio:C}.");
+            var venta = new GestorVentas().ProcesarVentaPorPrecio(idProducto, precio, DateTime.Today, PrecioEnPantalla());
+            MessageBox.Show($"Venta registrada con éxito. Cantidad: {Texto(venta.Cantidad)}. Total: {Moneda(venta.Precio)}.");
         }
 
         private void bRelacionCroquetaBulto_Click(object sender, EventArgs e)

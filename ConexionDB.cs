@@ -66,8 +66,8 @@ namespace MASCOSHOP
                     "UPDATE Precios SET Precio_compra = @Precio_compra, Precio_venta = @Precio_venta, " +
                     "TimeStampUltimaModificacion = @TimeStampUltimaModificacion WHERE ID = @ID", cn)) // ✅ se incluye la conexión
                 {
-                    cmd.Parameters.AddWithValue("@Precio_compra", prc.PrecioCompra);
-                    cmd.Parameters.AddWithValue("@Precio_venta", prc.PrecioVenta);
+                    ParametroDecimal(cmd, "@Precio_compra", prc.PrecioCompra);
+                    ParametroDecimal(cmd, "@Precio_venta", prc.PrecioVenta);
                     cmd.Parameters.AddWithValue("@TimeStampUltimaModificacion", DateTime.Now); // ✅ sin ToString
                     cmd.Parameters.AddWithValue("@ID", prc.ID);
 
@@ -102,7 +102,7 @@ namespace MASCOSHOP
                 {
                     cmd.Parameters.AddWithValue("@ID", Cpr.ID);
                     cmd.Parameters.AddWithValue("@Descripcion", Cpr.Descripcion);
-                    cmd.Parameters.AddWithValue("@Precio", Cpr.Precio);
+                    ParametroDecimal(cmd, "@Precio", Cpr.Precio);
                     cmd.Parameters.AddWithValue("@Fecha", Cpr.Fecha);
                     cmd.Parameters.AddWithValue("@TimeStampAlta", DateTime.Now);
 
@@ -136,8 +136,8 @@ namespace MASCOSHOP
                 {
                     cmd.Parameters.AddWithValue("@ID", Ajs.ID);
                     cmd.Parameters.AddWithValue("@Descripcion", Ajs.Descripcion);
-                    cmd.Parameters.AddWithValue("@PrecioVenta", Ajs.Precio_venta);
-                    cmd.Parameters.AddWithValue("@PrecioGanancia", Ajs.Precio_ganancia);
+                    ParametroDecimal(cmd, "@PrecioVenta", Ajs.Precio_venta);
+                    ParametroDecimal(cmd, "@PrecioGanancia", Ajs.Precio_ganancia);
                     cmd.Parameters.AddWithValue("@Fecha", Ajs.Fecha);
                     cmd.Parameters.AddWithValue("@TimeStampAlta", DateTime.Now);
                     int filas = cmd.ExecuteNonQuery();
@@ -707,7 +707,7 @@ namespace MASCOSHOP
                 {
                     cmd.Parameters.AddWithValue("@IDCroqueta", relacion.IDCroqueta);
                     cmd.Parameters.AddWithValue("@IDBulto", relacion.IDBulto);
-                    cmd.Parameters.AddWithValue("@KilosBultos", relacion.KilosBultos);
+                    ParametroDecimal(cmd, "@KilosBultos", relacion.KilosBultos);
                     cmd.Parameters.AddWithValue("@TimeStampAlta", DateTime.Now);
                     cmd.Parameters.AddWithValue("@TimeStampUltimaModificacion", DateTime.Now);
                     int filas = cmd.ExecuteNonQuery();

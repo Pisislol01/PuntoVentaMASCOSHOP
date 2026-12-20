@@ -18,13 +18,13 @@ namespace MASCOSHOP
                 button1.Enabled = false;
                 if (!int.TryParse(textBox4.Text, out int cantidad))
                     throw new InvalidOperationException("Escriba una cantidad inicial entera.");
-                if (!decimal.TryParse(textBox5.Text, out decimal compra))
-                    throw new InvalidOperationException("Revise el precio de compra.");
-                if (!decimal.TryParse(textBox6.Text, out decimal venta))
-                    throw new InvalidOperationException("Revise el precio de venta.");
+                var compra = ConfirmarCaptura.Importe(textBox5.Text, "Precio de compra");
+                var venta = ConfirmarCaptura.Importe(textBox6.Text, "Precio de venta");
+                if (!ConfirmarCaptura.Guardar(this, "Alta de producto",
+                    $"{textBox3.Text} · Cantidad inicial {cantidad}\n{compra.Detalle}\n{venta.Detalle}")) return;
 
                 int id = new GestorProductos().DarDeAlta(comboBox1.Text, comboBox2.Text,
-                    textBox3.Text, cantidad, compra, venta);
+                    textBox3.Text, cantidad, compra.Valor, venta.Valor);
                 LimpiarCampos();
                 MessageBox.Show(this, $"Producto agregado con ID {id}.", "Alta de producto");
             }

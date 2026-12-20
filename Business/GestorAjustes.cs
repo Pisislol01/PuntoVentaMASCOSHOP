@@ -11,9 +11,11 @@ namespace MASCOSHOP.Business
     {
 
         private readonly ConexionDB conexion;
-        public GestorAjustes()
+        public GestorAjustes() : this(new ConexionDB()) { }
+
+        internal GestorAjustes(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
 
         public Ajustes ObtenerAjustesPorFecha(DateTime fecha)
@@ -27,6 +29,8 @@ namespace MASCOSHOP.Business
         }
         public void AgregarAjuste(string descripcion, decimal precioVenta, decimal precioGanancia)
         {
+            precioVenta = CapturaDecimal.Dinero(precioVenta, "Ajuste de venta", esAjuste: true);
+            precioGanancia = CapturaDecimal.Dinero(precioGanancia, "Ajuste de ganancia", esAjuste: true);
             var nuevoAjuste = new Ajustes()
             {
                 ID = conexion.SelectIdMaxAjuste() + 1,

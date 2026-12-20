@@ -101,9 +101,21 @@ internal static partial class Integracion
         Entrada(bulto, 0.50m);
         Comprobar(Saldo(bulto) is { CompraIni: 3, Compra: -1.50m, Venta: 0, Existencia: 1.50m },
             "T13 una entrada respeta Compra negativa por apertura de bultos");
-        Rechazar(() => Entrada(bulto, 0.001m), "No se actualizó", "T13 no se confirma un incremento efectivo de cero");
-        Rechazar(() => Entrada(bulto, 0.005m), "No se actualizó", "T13 no se admiten incrementos distintos por redondeo");
+        Rechazar(() => Entrada(bulto, 0.001m), "dos decimales", "T13 no se confirma un incremento efectivo de cero");
+        Rechazar(() => Entrada(bulto, 0.005m), "dos decimales", "T13 no se admiten incrementos distintos por redondeo");
         Comprobar(Saldo(bulto) is { Compra: -1.50m, Existencia: 1.50m }, "T13 ambos saldos permanecen intactos");
+        ejecutarSql("UPDATE dbo.Inventario SET Compra_ini = 0, Compra = 10, Venta = 0, Existencia = 10 WHERE ID = @id;");
+        for (int i = 0; i < 100; i++)
+        {
+            try { Entrada(id, 0.006m); }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("dos decimales")) { continue; }
+            throw new Exception("Se aceptó un incremento de 0.006.");
+        }
+        Comprobar(Saldo(id) is { Compra: 10, Existencia: 10, Venta: 0 }, "B01 T22 cien rechazos sin acreditar existencias");
+        Entrada(id, 0.01m);
+        Comprobar(Saldo(id) is { CompraIni: 0, Compra: 10.01m, Venta: 0, Existencia: 10.01m },
+            "B01 T22 solo la entrada exacta cambia ambos saldos en 0.01");
+
         ejecutarSql("UPDATE dbo.Inventario SET Compra_ini = 0, Compra = 99999999.98, Existencia = 99999999.98 WHERE ID = @id;");
         int fueraDeRango = 0;
         void UltimaCentesima()

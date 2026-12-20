@@ -7,7 +7,6 @@ using System.Text;
 using System.Windows.Forms;
 using MASCOSHOP.Business;
 using MASCOSHOP.DTO;
-using Microsoft.IdentityModel.Tokens;
 
 namespace MASCOSHOP
 {
@@ -16,6 +15,7 @@ namespace MASCOSHOP
         public AgregarAjuste()
         {
             InitializeComponent();
+            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
@@ -35,22 +35,22 @@ namespace MASCOSHOP
             try
             {
                 ValidarString(textBox1.Text);
-                decimal precioVenta = ValidarDecimal(textBox2.Text);
-                decimal precioGanancia = ValidarDecimal(textBox3.Text);
-                var agregarAjuste = new GestorAjustes();
-                agregarAjuste.AgregarAjuste(textBox1.Text, precioVenta, precioGanancia);
+                var venta = ConfirmarCaptura.Importe(textBox2.Text, "Ajuste de venta", esAjuste: true);
+                var ganancia = ConfirmarCaptura.Importe(textBox3.Text, "Ajuste de ganancia", esAjuste: true);
+                if (!ConfirmarCaptura.Guardar(this, "Registrar ajuste",
+                    $"{textBox1.Text}\n{venta.Detalle}\n{ganancia.Detalle}")) return;
+
+                new GestorAjustes().AgregarAjuste(textBox1.Text, venta.Valor, ganancia.Valor);
+                LimpiarCampos();
+                MessageBox.Show("Ajuste registrado.");
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show(ex.Message);
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Error al agregar el Ajuste: " + ex.Message);
-            }
-            finally
-            {
-                LimpiarCampos();
             }
         }
 
@@ -85,7 +85,7 @@ namespace MASCOSHOP
             }
             catch(InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show(ex.Message);
             }
             catch(Exception ex)
             {
@@ -108,18 +108,6 @@ namespace MASCOSHOP
             {
                 throw new InvalidOperationException("La descripcion no puede estar vacía.");
             }
-        }
-        private static decimal ValidarDecimal(string input)
-        {
-            if(input.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException("El o los precios deben de informarse.");
-            }
-            if (decimal.TryParse(input, out decimal result))
-            {
-                return result;
-            }
-            throw new InvalidOperationException("El o los precios deben de ser numericos.");
         }
     } 
 }

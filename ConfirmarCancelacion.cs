@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using MASCOSHOP.Business;
 using MASCOSHOP.DTO;
+using static MASCOSHOP.Business.CapturaDecimal;
 
 namespace MASCOSHOP
 {
@@ -27,9 +28,9 @@ namespace MASCOSHOP
                 Dock = DockStyle.Top, Height = 88,
                 Text = $"Se cancelará el grupo completo. Ventas incluidas: {solicitud.Ventas.Count}\n" +
                        $"Producto {solicitud.IdProducto}   ·   {solicitud.Fecha:dd/MM/yyyy}   ·   " +
-                       $"Cantidad por venta {solicitud.CantidadUnitaria:0.00}\n" +
-                       $"Reposición {solicitud.CantidadTotal:0.00}   ·   Importe {solicitud.Importe:C}   ·   " +
-                       $"Ganancia {solicitud.Ganancia:C}\nFolio {solicitud.Folio}"
+                       $"Cantidad por venta {Texto(solicitud.CantidadUnitaria)}\n" +
+                       $"Reposición {Texto(solicitud.CantidadTotal)}   ·   Importe {Moneda(solicitud.Importe)}   ·   " +
+                       $"Ganancia {Moneda(solicitud.Ganancia)}\nFolio {solicitud.Folio}"
             };
             var lista = new ListView { Dock = DockStyle.Fill, View = View.Details,
                 HeaderStyle = ColumnHeaderStyle.Nonclickable, TabStop = false };
@@ -43,7 +44,7 @@ namespace MASCOSHOP
             foreach (var v in solicitud.Ventas)
             {
                 lista.Items.Add(new ListViewItem(new[] { v.VentaId.ToString(), v.Alta.ToString("HH:mm:ss"),
-                    v.Cantidad.ToString("0.00"), v.Precio.ToString("C"), v.Ganancia.ToString("C") }));
+                    Texto(v.Cantidad), Moneda(v.Precio), Moneda(v.Ganancia) }));
             }
 
             var captura = new Panel { Dock = DockStyle.Bottom, Height = 62, Padding = new Padding(0, 6, 0, 0) };

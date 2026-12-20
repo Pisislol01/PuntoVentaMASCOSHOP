@@ -93,8 +93,8 @@
             // tbKilosBulto
             // 
             tbKilosBulto.Location = new System.Drawing.Point(135, 70);
-            tbKilosBulto.MaxLength = 5;
             tbKilosBulto.Name = "tbKilosBulto";
+            tbKilosBulto.PlaceholderText = "Ej. 1.25";
             tbKilosBulto.Size = new System.Drawing.Size(100, 23);
             tbKilosBulto.TabIndex = 5;
             // 

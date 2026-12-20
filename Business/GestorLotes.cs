@@ -63,9 +63,7 @@ namespace MASCOSHOP.Business
                     if (!int.TryParse(datos[0], NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id <= 0)
                         throw new InvalidOperationException("ID inválido; debe ser un entero positivo.");
                     // Sin separadores de miles. Punto decimal, independiente de Windows.
-                    if (!decimal.TryParse(datos[1], NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture, out decimal cantidad))
-                        throw new InvalidOperationException("Cantidad inválida; use punto decimal (ej. 1.25).");
+                    decimal cantidad = CapturaDecimal.Leer(datos[1], "Cantidad");
                     if (!DateTime.TryParseExact(datos[2], new[] { "yyyy-MM-dd", "d/M/yyyy", "dd/MM/yyyy" },
                         CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime fecha))
                         throw new InvalidOperationException("Fecha inválida; use yyyy-MM-dd o dd/MM/yyyy.");
@@ -82,7 +80,9 @@ namespace MASCOSHOP.Business
                 }
                 catch (MalformedLineException ex)
                 {
-                    estado = "ERROR"; comentario = "Formato CSV incorrecto: " + ex.Message; rechazadas++;
+                    estado = "ERROR";
+                    comentario = "Formato CSV incorrecto. Revise las comillas. Pueden haber quedado filas sin procesar. " + ex.Message;
+                    rechazadas++;
                 }
                 catch (InvalidOperationException ex)
                 {

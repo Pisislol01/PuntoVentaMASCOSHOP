@@ -11,9 +11,11 @@ namespace MASCOSHOP.Business
     internal class GestorPrecios
     {
         private readonly ConexionDB conexion;
-        public GestorPrecios()
+        public GestorPrecios() : this(new ConexionDB()) { }
+
+        internal GestorPrecios(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
         public Precios ObtenerPrecios(int idProducto)
         {
@@ -23,18 +25,19 @@ namespace MASCOSHOP.Business
         {
             return modo switch
             {
-                ModoVenta.Cantidad => GestorVentas.Redondear(precio * cantidadOPrecio),
+                ModoVenta.Cantidad => CapturaDecimal.Redondear(precio * cantidadOPrecio),
                 ModoVenta.Precio => cantidadOPrecio,
                 _ => precio
             };
         }
-        public decimal CalcularCantidadDesdePrecio(decimal precio, decimal precioVenta)
-        {
-            return precio / precioVenta;
-        }
         public void ActualizarPreciosID(Precios precios)
         {
-            conexion.UpdatePrecios(precios);
+            conexion.UpdatePrecios(new Precios
+            {
+                ID = precios.ID,
+                PrecioCompra = CapturaDecimal.Dinero(precios.PrecioCompra, "Precio de compra"),
+                PrecioVenta = CapturaDecimal.Dinero(precios.PrecioVenta, "Precio de venta")
+            });
         }
     }
 }

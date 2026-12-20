@@ -14,6 +14,7 @@ internal static class Program
         try
         {
             ProbarReglas();
+            PruebasCaptura.Ejecutar();
             if (args is ["--sql", var instancia]) Integracion.Ejecutar(instancia);
             else if (args is ["--localdb-temporal", var temporal]) Integracion.Ejecutar(temporal, true);
             else if (args.Length != 0) throw new ArgumentException("Uso: H01 [--sql instancia]");
@@ -105,7 +106,7 @@ internal static class Program
             "T06 reposición sin modificar compras");
         Rechazar(() => GestorInventario.ReponerCancelacion(inv, 3), "no cubre", "T06 saldo inconsistente");
         inv.Venta = 1;
-        inv.Existencia = GestorVentas.MaximoDecimal;
+        inv.Existencia = CapturaDecimal.MaximoDecimal;
         Rechazar(() => GestorInventario.ReponerCancelacion(inv, 1), "excede", "T06 desbordamiento");
         var incierta = new CancelacionInciertaException(s.Folio, new TimeoutException());
         Comprobar(incierta.Message.Contains(s.Folio.ToString()) && incierta.Message.Contains("No repita"),

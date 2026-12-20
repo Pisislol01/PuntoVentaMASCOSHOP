@@ -119,7 +119,6 @@ namespace MASCOSHOP
             // textBox4
             // 
             this.textBox4.Location = new System.Drawing.Point(181, 174);
-            this.textBox4.MaxLength = 9;
             this.textBox4.Name = "textBox4";
             this.textBox4.Size = new System.Drawing.Size(100, 23);
             this.textBox4.TabIndex = 4;
@@ -128,8 +127,8 @@ namespace MASCOSHOP
             // textBox5
             // 
             this.textBox5.Location = new System.Drawing.Point(181, 213);
-            this.textBox5.MaxLength = 9;
             this.textBox5.Name = "textBox5";
+            this.textBox5.PlaceholderText = "Ej. 1.25";
             this.textBox5.Size = new System.Drawing.Size(100, 23);
             this.textBox5.TabIndex = 5;
             this.textBox5.TextChanged += new System.EventHandler(this.textBox5_TextChanged);
@@ -137,8 +136,8 @@ namespace MASCOSHOP
             // textBox6
             // 
             this.textBox6.Location = new System.Drawing.Point(181, 254);
-            this.textBox6.MaxLength = 9;
             this.textBox6.Name = "textBox6";
+            this.textBox6.PlaceholderText = "Ej. 1.25";
             this.textBox6.Size = new System.Drawing.Size(100, 23);
             this.textBox6.TabIndex = 6;
             this.textBox6.TextChanged += new System.EventHandler(this.textBox6_TextChanged);

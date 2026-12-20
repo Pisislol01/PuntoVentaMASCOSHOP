@@ -1,5 +1,5 @@
 ﻿using MASCOSHOP.DTO;
-using MASCOSHOP.Enums;
+using static MASCOSHOP.Business.CapturaDecimal;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +19,7 @@ namespace MASCOSHOP.Business
             this.conexion = conexion;
         }
         public Ventas ProcesarVenta(int id, decimal cantidad, DateTime fecha,
-            byte[] huellaArchivo = null, long? linea = null)
+            byte[] huellaArchivo = null, long? linea = null, decimal? precioMostrado = null)
         {
             ValidarEntrada(id, cantidad, fecha);
             if ((huellaArchivo != null) != linea.HasValue ||
@@ -29,28 +29,29 @@ namespace MASCOSHOP.Business
             {
                 if (huellaArchivo != null)
                     conexion.ReservarLineaImportacion(tx, huellaArchivo, linea.Value);
-                var precios = ObtenerPreciosValidos(tx, id);
+                var precios = ObtenerPreciosValidos(tx, id, precioMostrado);
                 return Registrar(tx, precios, cantidad, fecha.Date);
             });
         }
 
-        public Ventas ProcesarVentaPorPrecio(int id, decimal importe, DateTime fecha)
+        public Ventas ProcesarVentaPorPrecio(int id, decimal importe, DateTime fecha, decimal? precioMostrado = null)
         {
             ValidarEntrada(id, importe, fecha);
             return conexion.EnTransaccionInventario(tx =>
             {
-                var precios = ObtenerPreciosValidos(tx, id);
+                var precios = ObtenerPreciosValidos(tx, id, precioMostrado);
                 // El cliente paga el importe capturado. Se almacena la cantidad
                 // representable por el esquema vigente (dos decimales).
-                decimal cantidad = Redondear(importe / precios.PrecioVenta);
-                ValidarEntrada(id, cantidad, fecha);
+                decimal cantidad = CantidadPorImporte(importe, precios.PrecioVenta);
                 return Registrar(tx, precios, cantidad, fecha.Date, importe);
             });
         }
 
-        internal const decimal MaximoDecimal = 99999999.99m;
-        internal static decimal Redondear(decimal valor) =>
-            Math.Round(valor, 2, MidpointRounding.AwayFromZero);
+        internal static decimal CantidadPorImporte(decimal importe, decimal precioVenta)
+        {
+            if (precioVenta <= 0) throw new InvalidOperationException("Precio de venta inválido.");
+            return Cantidad(Redondear(importe / precioVenta), "Cantidad resultante");
+        }
 
         private static void ValidarEntrada(int id, decimal cantidad, DateTime fecha)
         {
@@ -62,17 +63,16 @@ namespace MASCOSHOP.Business
         private static void ValidarProductoYCantidad(int id, decimal cantidad)
         {
             if (id <= 0) throw new InvalidOperationException("El ID debe ser mayor a cero.");
-            if (cantidad <= 0 || cantidad > MaximoDecimal)
-                throw new InvalidOperationException("La cantidad o importe debe ser positivo y caber en DECIMAL(10,2).");
-            if (cantidad != Redondear(cantidad))
-                throw new InvalidOperationException("Use como máximo dos decimales.");
+            Cantidad(cantidad);
         }
 
-        private Precios ObtenerPreciosValidos(Microsoft.Data.SqlClient.SqlTransaction tx, int id)
+        private Precios ObtenerPreciosValidos(Microsoft.Data.SqlClient.SqlTransaction tx, int id, decimal? precioMostrado)
         {
             var precios = conexion.LeerPreciosVenta(tx, id);
             if (precios.PrecioVenta <= 0 || precios.PrecioCompra < 0)
                 throw new InvalidOperationException("El producto tiene precios inválidos.");
+            if (precioMostrado.HasValue && precios.PrecioVenta != precioMostrado.Value)
+                throw new InvalidOperationException("Cambió el precio de venta. Revise el nuevo total y la cantidad antes de vender.");
             return precios;
         }
 

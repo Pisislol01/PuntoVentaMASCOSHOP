@@ -17,6 +17,7 @@ namespace MASCOSHOP
         public RelCroquetasBulto()
         {
             InitializeComponent();
+            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
         }
 
         private void bAgregarRelacion_Click(object sender, EventArgs e)
@@ -27,27 +28,27 @@ namespace MASCOSHOP
                 var gestorProductos = new GestorProductos();
 
                 int iDCroqueta = ValidarInt(tbIDCroqueta.Text);
-                gestorProductos.VerificarExistenciaProducto(iDCroqueta);
                 int idBulto = ValidarInt(tbIDBulto.Text);
+                decimal kilosBulto = CapturaDecimal.Cantidad(
+                    CapturaDecimal.Leer(tbKilosBulto.Text, "Kilos por bulto"), "Kilos por bulto");
+                gestorProductos.VerificarExistenciaProducto(iDCroqueta);
                 gestorProductos.VerificarExistenciaProducto(idBulto);
-                decimal kilosBulto = ValidarDecimal(tbKilosBulto.Text);
+                if (!ConfirmarCaptura.Guardar(this, "Relacionar croquetas y bulto",
+                    $"Bulto {idBulto} · Croqueta {iDCroqueta}\n{CapturaDecimal.Texto(kilosBulto)} kg por bulto")) return;
 
                 gestorRelacionCroquetaBulto.AgregarRelacionCroquetasBulto(iDCroqueta, idBulto, kilosBulto);
 
+                LimpiarCampos();
                 MessageBox.Show("Relación de croquetas vs bulto agregada exitosamente.");
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show(ex.Message);
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Error al agregar la relación de croquetas" +
                     " vs bulto: " + ex.Message);
-            }
-            finally
-            {
-                LimpiarCampos();
             }
         }
         private void LimpiarCampos()
@@ -72,23 +73,6 @@ namespace MASCOSHOP
             }
             return resultado;
         }
-        private static decimal ValidarDecimal(string validarDecimal)
-        {
-            if (validarDecimal.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException("El valor ingresado no puede estar vacío.");
-            }
-            if (!decimal.TryParse(validarDecimal, out decimal resultado))
-            {
-                throw new InvalidOperationException("El valor ingresado no es un número decimal válido.");
-            }
-            if (resultado <= 0)
-            {
-                throw new InvalidOperationException("El valor ingresado debe ser un número decimal positivo.");
-            }
-            return resultado;
-        }
-
         private void tbIDCroqueta_TextChanged(object sender, EventArgs e)
         {
             try
@@ -157,7 +141,7 @@ namespace MASCOSHOP
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show(ex.Message);
             }
             catch(Exception ex)
             {
