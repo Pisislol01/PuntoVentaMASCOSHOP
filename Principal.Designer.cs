@@ -154,20 +154,20 @@ namespace MASCOSHOP
             textBox4.Enabled = false;
             textBox4.Location = new System.Drawing.Point(383, 249);
             textBox4.Name = "textBox4";
-            textBox4.Size = new System.Drawing.Size(312, 23);
-            textBox4.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            textBox4.Size = new System.Drawing.Size(129, 23);
             textBox4.TabIndex = 0;
             textBox4.TabStop = false;
+            textBox4.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // textBox5
             // 
             textBox5.Enabled = false;
             textBox5.Location = new System.Drawing.Point(383, 278);
             textBox5.Name = "textBox5";
-            textBox5.Size = new System.Drawing.Size(312, 23);
-            textBox5.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            textBox5.Size = new System.Drawing.Size(129, 23);
             textBox5.TabIndex = 0;
             textBox5.TabStop = false;
+            textBox5.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // label3
             // 
@@ -201,10 +201,10 @@ namespace MASCOSHOP
             textBox6.Enabled = false;
             textBox6.Location = new System.Drawing.Point(383, 308);
             textBox6.Name = "textBox6";
-            textBox6.Size = new System.Drawing.Size(312, 23);
-            textBox6.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            textBox6.Size = new System.Drawing.Size(129, 23);
             textBox6.TabIndex = 0;
             textBox6.TabStop = false;
+            textBox6.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // RBAgregarProducto
             // 
