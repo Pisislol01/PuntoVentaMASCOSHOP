@@ -15,6 +15,7 @@ internal static class Program
         {
             ProbarReglas();
             PruebasCaptura.Ejecutar();
+            PruebasFormato.Ejecutar();
             if (args is ["--sql", var instancia]) Integracion.Ejecutar(instancia);
             else if (args is ["--localdb-temporal", var temporal]) Integracion.Ejecutar(temporal, true);
             else if (args.Length != 0) throw new ArgumentException("Uso: H01 [--sql instancia]");

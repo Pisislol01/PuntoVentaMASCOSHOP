@@ -36,6 +36,22 @@ Con precio de venta de $90.00 por kilo y costo de $65.00, estos son los resultad
 
 Para volver a la versión previa, detener las cajas, restaurar el ejecutable anterior y conciliar las operaciones del intervalo. La versión anterior vuelve a admitir entradas ambiguas. No recalcular saldos ni reescribir ventas históricas.
 
+### Formato en pantalla después de B01
+
+La captura conserva el punto decimal sin símbolo de pesos ni separadores de miles. Para un importe de $12,345.60 se escribe `12345.60`. Al mostrarlo, el corte, las consultas y las confirmaciones usan los siguientes formatos con independencia de la configuración de Windows.
+
+| Dato | Ejemplo en pantalla |
+|---|---|
+| Venta del día, efectivo, precios, compras y ajustes | `$12,345.60` |
+| Ganancia negativa | `-$1,234.50` |
+| Cantidad, existencia, reposición y kilos por bulto | `1,234.50` |
+| Cantidad inicial entera y conteos | `1,234` |
+| ID de producto | `12345` |
+
+`FormatoNumerico.cs` centraliza la presentación. `FormatoColumnas.cs` aplica el estilo en WinForms sin convertir a texto el valor decimal de la celda. Si un precio se redondea, la confirmación muestra los decimales originales junto al importe final. La vista previa y el corte usan las mismas fórmulas de B01. No cambian los datos almacenados, los parámetros SQL, los archivos de importación ni las columnas numéricas del log. Esta corrección solo requiere actualizar la aplicación.
+
+`Pruebas/H01/PruebasFormato.cs` comprueba los campos de corte, los precios, los diálogos y las cinco tablas de consulta con datos sintéticos bajo `es-MX` y `es-ES`. Comprueba tanto el texto de las celdas como los valores numéricos originales. Se ejecuta con el mismo proyecto de pruebas de B01.
+
 ## Formato CSV
 
 ```csv

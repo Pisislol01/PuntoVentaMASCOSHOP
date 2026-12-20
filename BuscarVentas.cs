@@ -16,7 +16,17 @@ namespace MASCOSHOP
         public BuscarVentas()
         {
             InitializeComponent();
-            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
+            dataGridView1.ColumnCount = 6;
+
+            dataGridView1.Columns[0].HeaderText = "ID";
+            dataGridView1.Columns[1].HeaderText = "Producto";
+            dataGridView1.Columns[2].HeaderText = "Cantidad";
+            dataGridView1.Columns[2].ComoCantidad();
+            dataGridView1.Columns[3].HeaderText = "Precio";
+            dataGridView1.Columns[3].ComoImporte();
+            dataGridView1.Columns[4].HeaderText = "Ganancia";
+            dataGridView1.Columns[4].ComoImporte();
+            dataGridView1.Columns[5].HeaderText = "Fecha";
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -25,17 +35,7 @@ namespace MASCOSHOP
             {
                 DateTime Fecha = ValidarFecha(textBox1.Text);
 
-                dataGridView1.Columns.Clear();
                 dataGridView1.Rows.Clear();
-
-                dataGridView1.ColumnCount = 6;
-
-                dataGridView1.Columns[0].HeaderText = "ID";
-                dataGridView1.Columns[1].HeaderText = "Producto";
-                dataGridView1.Columns[2].HeaderText = "Cantidad";
-                dataGridView1.Columns[3].HeaderText = "Precio";
-                dataGridView1.Columns[4].HeaderText = "Ganancia";
-                dataGridView1.Columns[5].HeaderText = "Fecha";
 
                 var gestoVentas = new GestorVentas();
                 var totalVentas = gestoVentas.ObtenerVentasPorFecha2(Fecha);

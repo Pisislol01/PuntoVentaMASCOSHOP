@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using static MASCOSHOP.Business.CapturaDecimal;
+using static MASCOSHOP.FormatoNumerico;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -72,6 +72,11 @@ namespace MASCOSHOP
                 MessageBox.Show(this, ex.Message + "\nRevise el saldo antes de repetir la entrada.",
                     "Entrada de inventario sin confirmar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            catch (InventarioInsuficienteException ex)
+            {
+                MostrarError($"Inventario insuficiente para el producto {ex.IdProducto}.\n" +
+                    $"Disponible {Numero(ex.Disponible)} · Solicitado {Numero(ex.Solicitado)}");
+            }
             catch (InvalidOperationException ex)
             {
                 MostrarError(ex.Message);
@@ -94,16 +99,15 @@ namespace MASCOSHOP
             {
                 var gestorVentas = new GestorVentas();
                 var ventas = gestorVentas.ObtenerVentasPorFecha(DateTime.Today);
-                textBox4.Text = Moneda(ventas.Precio);
                 var gestorAjustes = new GestorAjustes();
                 var ajustes = gestorAjustes.ObtenerAjustesPorFecha(DateTime.Today);
-                textBox6.Text = Moneda(gestorVentas.ObtenerGananciaTotal(ventas, ajustes));
+                decimal ganancia = gestorVentas.ObtenerGananciaTotal(ventas, ajustes);
                 var gestorCompras = new GestorCompras();
                 var totalCompras = gestorCompras.ObtenerTotalCompras();
                 var totalVentas = gestorVentas.ObtenerTotalVentas();
                 var totalAjustes = gestorAjustes.ObtenerTotalAjustes();
-                textBox5.Text = Moneda(gestorVentas.ObtenerEfectivoReal(totalVentas, totalCompras, totalAjustes));
-
+                decimal efectivo = gestorVentas.ObtenerEfectivoReal(totalVentas, totalCompras, totalAjustes);
+                MostrarCorte(ventas.Precio, efectivo, ganancia);
             }
             catch (InvalidOperationException ex)
             {
@@ -118,6 +122,13 @@ namespace MASCOSHOP
             {
                 LimpiarCamposVenta();
             }
+        }
+
+        internal void MostrarCorte(decimal ventas, decimal efectivo, decimal ganancia)
+        {
+            textBox4.Text = Moneda(ventas);
+            textBox5.Text = Moneda(efectivo);
+            textBox6.Text = Moneda(ganancia);
         }
 
         private void textBox3_KeyUp(object sender, KeyEventArgs e)
@@ -135,15 +146,15 @@ namespace MASCOSHOP
             if (detalle.ShowDialog(this) != DialogResult.Yes) return;
 
             gestor.ConfirmarCancelacion(solicitud, detalle.Motivo);
-            MessageBox.Show(this, $"Ventas canceladas: {solicitud.Ventas.Count}. " +
-                $"Cantidad repuesta: {Texto(solicitud.CantidadTotal)}.\nFolio: {solicitud.Folio}",
+            MessageBox.Show(this, $"Ventas canceladas: {Entero(solicitud.Ventas.Count)}. " +
+                $"Cantidad repuesta: {Numero(solicitud.CantidadTotal)}.\nFolio: {solicitud.Folio}",
                 "Cancelación confirmada", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         private void AgregarProducto(int idProducto, decimal cantidad)
         {
             var gi = new GestorInventario();
             gi.AgregarProductoInventario(idProducto, cantidad);
-            MessageBox.Show($"Entrada registrada. Cantidad {Texto(cantidad)}.");
+            MessageBox.Show($"Entrada registrada. Cantidad {Numero(cantidad)}.");
         }
         private void button3_Click(object sender, EventArgs e)
         {
@@ -211,8 +222,8 @@ namespace MASCOSHOP
                     decimal cantidad = modo == ModoVenta.Precio
                         ? GestorVentas.CantidadPorImporte(valor, unitario) : valor;
                     detalle = modo == ModoVenta.Otro
-                        ? $"Cantidad {Texto(cantidad)} · Precio unitario {Moneda(unitario)}"
-                        : $"Total {Moneda(total)} · Cantidad {Texto(cantidad)}";
+                        ? $"Cantidad {Numero(cantidad)} · Precio unitario {Moneda(unitario)}"
+                        : $"Total {Moneda(total)} · Cantidad {Numero(cantidad)}";
                     precioMostrado = unitario;
                 }
                 textBox2.Text = $"{detalle} · {producto.Producto}";
@@ -316,7 +327,7 @@ namespace MASCOSHOP
         private decimal ValidarCantidad()
         {
             string campo = RBPrecio.Checked ? "Importe" : "Cantidad";
-            return Cantidad(Leer(textBox3.Text, campo), campo);
+            return CapturaDecimal.Cantidad(CapturaDecimal.Leer(textBox3.Text, campo), campo);
         }
         private decimal PrecioEnPantalla() => precioMostrado ??
             throw new InvalidOperationException("Revise la cantidad y el precio antes de confirmar.");
@@ -330,7 +341,7 @@ namespace MASCOSHOP
         private void ProcesarVentaPrecio(int idProducto, decimal precio)
         {
             var venta = new GestorVentas().ProcesarVentaPorPrecio(idProducto, precio, DateTime.Today, PrecioEnPantalla());
-            MessageBox.Show($"Venta registrada con éxito. Cantidad: {Texto(venta.Cantidad)}. Total: {Moneda(venta.Precio)}.");
+            MessageBox.Show($"Venta registrada con éxito. Cantidad: {Numero(venta.Cantidad)}. Total: {Moneda(venta.Precio)}.");
         }
 
         private void bRelacionCroquetaBulto_Click(object sender, EventArgs e)

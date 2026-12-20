@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using static MASCOSHOP.FormatoNumerico;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -18,9 +19,9 @@ namespace MASCOSHOP.Business
                     "Las ventas válidas se guardarán individualmente. ¿Continuar?", "Importar ventas",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
             if (resultado == null) return;
-            MessageBox.Show($"Importación finalizada.\nProcesadas: {resultado.Correctas + resultado.Rechazadas + resultado.Omitidas}\n" +
-                $"Registradas: {resultado.Correctas}\nRechazadas o por revisar: {resultado.Rechazadas}\n" +
-                $"Ya importadas: {resultado.Omitidas}\n\nLog: {resultado.RutaLog}", "Resultado");
+            MessageBox.Show($"Importación finalizada.\nProcesadas: {Entero(resultado.Correctas + resultado.Rechazadas + resultado.Omitidas)}\n" +
+                $"Registradas: {Entero(resultado.Correctas)}\nRechazadas o por revisar: {Entero(resultado.Rechazadas)}\n" +
+                $"Ya importadas: {Entero(resultado.Omitidas)}\n\nLog: {resultado.RutaLog}", "Resultado");
         }
 
         internal sealed record Resultado(int Correctas, int Rechazadas, int Omitidas, string RutaLog);

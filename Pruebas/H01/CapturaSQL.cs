@@ -104,7 +104,7 @@ internal static partial class Integracion
                 Comprobar(venta.Cantidad == cantidad && venta.Precio == cobro && venta.Ganancia == margen &&
                     grupo.Ventas.Count == 1 && grupo.Importe == cobro && grupo.Ganancia == margen &&
                     Saldo(manual) == 10 - cantidad && Efectivo() == antes + cobro,
-                    $"B01 T38 cobro {CapturaDecimal.Moneda(cobro)}, cantidad {CapturaDecimal.Texto(cantidad)}, margen {CapturaDecimal.Moneda(margen)}");
+                    $"B01 T38 cobro {FormatoNumerico.Moneda(cobro)}, cantidad {FormatoNumerico.Numero(cantidad)}, margen {FormatoNumerico.Moneda(margen)}");
                 ventas.ConfirmarCancelacion(grupo, MotivoPrueba);
                 Comprobar(Saldo(manual) == 10 && Efectivo() == antes, "B01 T38 cancelación repone cantidad y retira cobro original");
             }

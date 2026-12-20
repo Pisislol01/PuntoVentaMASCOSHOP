@@ -17,7 +17,13 @@ namespace MASCOSHOP
         public RelCroquetasBulto()
         {
             InitializeComponent();
-            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
+            dataGridView1.ColumnCount = 5;
+            dataGridView1.Columns[0].HeaderText = "ID Croqueta";
+            dataGridView1.Columns[1].HeaderText = "Producto Croqueta";
+            dataGridView1.Columns[2].HeaderText = "ID Bulto";
+            dataGridView1.Columns[3].HeaderText = "Producto Bulto";
+            dataGridView1.Columns[4].HeaderText = "Kilos Bulto";
+            dataGridView1.Columns[4].ComoCantidad();
         }
 
         private void bAgregarRelacion_Click(object sender, EventArgs e)
@@ -34,7 +40,7 @@ namespace MASCOSHOP
                 gestorProductos.VerificarExistenciaProducto(iDCroqueta);
                 gestorProductos.VerificarExistenciaProducto(idBulto);
                 if (!ConfirmarCaptura.Guardar(this, "Relacionar croquetas y bulto",
-                    $"Bulto {idBulto} · Croqueta {iDCroqueta}\n{CapturaDecimal.Texto(kilosBulto)} kg por bulto")) return;
+                    $"Bulto {idBulto} · Croqueta {iDCroqueta}\n{FormatoNumerico.Numero(kilosBulto)} kg por bulto")) return;
 
                 gestorRelacionCroquetaBulto.AgregarRelacionCroquetasBulto(iDCroqueta, idBulto, kilosBulto);
 
@@ -118,15 +124,7 @@ namespace MASCOSHOP
         {
             try
             {
-                dataGridView1.Columns.Clear();
                 dataGridView1.Rows.Clear();
-
-                dataGridView1.ColumnCount = 5;
-                dataGridView1.Columns[0].HeaderText = "ID Croqueta";
-                dataGridView1.Columns[1].HeaderText = "Producto Croqueta";
-                dataGridView1.Columns[2].HeaderText = "ID Bulto";
-                dataGridView1.Columns[3].HeaderText = "Producto Bulto";
-                dataGridView1.Columns[4].HeaderText = "Kilos Bulto";
 
                 var gestorRelacionCroquetaBulto = new GestorRelacionCroquetaBulto();
                 var totalRelaciones = gestorRelacionCroquetaBulto.ObtenerTotalRelaciones();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows.Forms;
 using MASCOSHOP.Business;
 
@@ -10,9 +9,9 @@ internal static class ConfirmarCaptura
     {
         decimal original = CapturaDecimal.Leer(texto, campo);
         decimal valor = CapturaDecimal.Dinero(original, campo, esAjuste);
-        string detalle = $"{campo}  {CapturaDecimal.Moneda(valor)}";
+        string detalle = $"{campo}  {FormatoNumerico.Moneda(valor)}";
         if (original != valor)
-            detalle += $"  (redondeado desde {original.ToString(CultureInfo.InvariantCulture)})";
+            detalle += $"  (redondeado desde {FormatoNumerico.MonedaOriginal(original)})";
         return (valor, detalle);
     }
 

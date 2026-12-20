@@ -11,7 +11,12 @@ namespace MASCOSHOP
         public AgregarCompras()
         {
             InitializeComponent();
-            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
+            dataGridView1.ColumnCount = 4;
+            dataGridView1.Columns[0].HeaderText = "ID";
+            dataGridView1.Columns[1].HeaderText = "Descripción";
+            dataGridView1.Columns[2].HeaderText = "Precio";
+            dataGridView1.Columns[2].ComoImporte();
+            dataGridView1.Columns[3].HeaderText = "Fecha";
         }
 
         private void textBox2_TextChanged(object sender, EventArgs e)
@@ -45,14 +50,7 @@ namespace MASCOSHOP
         {
             try
             {
-                dataGridView1.Columns.Clear();
                 dataGridView1.Rows.Clear();
-
-                dataGridView1.ColumnCount = 4;
-                dataGridView1.Columns[0].HeaderText = "ID";
-                dataGridView1.Columns[1].HeaderText = "Descripción";
-                dataGridView1.Columns[2].HeaderText = "Precio";
-                dataGridView1.Columns[3].HeaderText = "Fecha";
 
                 var gestorCompras = new GestorCompras();
                 var compras = gestorCompras.ObtenerCompras();
