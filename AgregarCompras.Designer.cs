@@ -70,8 +70,8 @@ namespace MASCOSHOP
             // textBox2
             // 
             this.textBox2.Location = new System.Drawing.Point(137, 86);
-            this.textBox2.MaxLength = 9;
             this.textBox2.Name = "textBox2";
+            this.textBox2.PlaceholderText = "Ej. 1.25";
             this.textBox2.Size = new System.Drawing.Size(100, 23);
             this.textBox2.TabIndex = 2;
             this.textBox2.TextChanged += new System.EventHandler(this.textBox2_TextChanged);

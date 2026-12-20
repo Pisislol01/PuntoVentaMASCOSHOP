@@ -41,26 +41,17 @@ namespace MASCOSHOP.Business
             ValidarTexto(categoria, "Categoría");
             ValidarTexto(subcategoria, "Subcategoría");
             ValidarTexto(nombre, "Producto");
-            if (cantidad <= 0 || cantidad > GestorVentas.MaximoDecimal)
+            if (cantidad <= 0 || cantidad > CapturaDecimal.MaximoDecimal)
                 throw new InvalidOperationException("La cantidad inicial debe estar entre 1 y 99,999,999.");
 
             return conexion.InsertarProductoCompleto(categoria, subcategoria, nombre, cantidad,
-                ValidarPrecio(compra, "compra"), ValidarPrecio(venta, "venta"));
+                CapturaDecimal.Dinero(compra, "Precio de compra"), CapturaDecimal.Dinero(venta, "Precio de venta"));
         }
 
         private static void ValidarTexto(string valor, string campo)
         {
             if (string.IsNullOrWhiteSpace(valor) || valor.Length > 255)
                 throw new InvalidOperationException($"{campo} requiere entre 1 y 255 caracteres.");
-        }
-
-        private static decimal ValidarPrecio(decimal valor, string tipo)
-        {
-            // Conservar el redondeo de DECIMAL(10,2) sin permitir que un precio positivo quede en cero.
-            var precio = GestorVentas.Redondear(valor);
-            if (precio <= 0 || valor > GestorVentas.MaximoDecimal)
-                throw new InvalidOperationException($"El precio de {tipo} debe ser positivo al redondear a centavos y no exceder 99,999,999.99.");
-            return precio;
         }
     }
 }

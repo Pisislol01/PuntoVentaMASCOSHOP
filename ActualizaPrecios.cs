@@ -29,16 +29,16 @@ namespace MASCOSHOP
                 textBox2.Text = productos.Producto;
                 var gestorPrecios = new GestorPrecios();
                 var precios = gestorPrecios.ObtenerPrecios(idProducto);
-                textBox3.Text = precios.PrecioCompra.ToString();
-                textBox4.Text = precios.PrecioVenta.ToString();
+                textBox3.Text = CapturaDecimal.Texto(precios.PrecioCompra);
+                textBox4.Text = CapturaDecimal.Texto(precios.PrecioVenta);
             }
             catch (InvalidOperationException ex)
             {
-                textBox2.Text =  "Error: " + ex.Message + " ¡ESTUPID@!";
+                textBox2.Text =  "Error: " + ex.Message;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error: " + ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show("Error: " + ex.Message);
             }
             finally
             {
@@ -61,29 +61,26 @@ namespace MASCOSHOP
         {
             try
             {
-                Precios precios = new Precios()
+                int id = ValidarInt(textBox1);
+                var compra = ConfirmarCaptura.Importe(textBox5.Text, "Precio de compra");
+                var venta = ConfirmarCaptura.Importe(textBox6.Text, "Precio de venta");
+                if (!ConfirmarCaptura.Guardar(this, "Actualizar precios",
+                    $"Producto {id} · {textBox2.Text}\n{compra.Detalle}\n{venta.Detalle}")) return;
+
+                new GestorPrecios().ActualizarPreciosID(new Precios
                 {
-                    ID = ValidarInt(textBox1),
-                    PrecioCompra = ValidarDecimal(textBox5),
-                    PrecioVenta = ValidarDecimal(textBox6)
-                };
-
-                var gestorPrecios = new GestorPrecios();
-                gestorPrecios.ActualizarPreciosID(precios);
-
-                MessageBox.Show("Actualizacion exitosa");
+                    ID = id, PrecioCompra = compra.Valor, PrecioVenta = venta.Valor
+                });
+                LimpiarCampos();
+                MessageBox.Show("Precios actualizados.");
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show("Error: " + ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show("Error: " + ex.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error: " + ex.Message + " ¡ESTUPID@!");
-            }
-            finally
-            {
-                LimpiarCampos();
+                MessageBox.Show("Error: " + ex.Message);
             }
         }
         private void LimpiarCampos()
@@ -108,26 +105,6 @@ namespace MASCOSHOP
                     $"El ID={tb.Text} es incorrecto");
             }
             return intValidar;
-        }
-        private decimal ValidarDecimal(TextBox tb)
-        {
-            if (tb.Text.IsNullOrEmpty())
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={tb.Text} esta vacia");
-            }
-            if (!decimal.TryParse(tb.Text, out decimal decimalValidar))
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={tb.Text} es incorrecta");
-            }
-            if (decimalValidar <= 0)
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad={tb.Text} debe ser mayor a ceros");
-            }
-            return decimalValidar;
-
         }
     }
 }

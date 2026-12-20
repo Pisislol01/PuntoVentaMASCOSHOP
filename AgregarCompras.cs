@@ -11,6 +11,7 @@ namespace MASCOSHOP
         public AgregarCompras()
         {
             InitializeComponent();
+            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
         }
 
         private void textBox2_TextChanged(object sender, EventArgs e)
@@ -22,22 +23,21 @@ namespace MASCOSHOP
             try
             {
                 var descripcion = ValidarString(textBox1.Text);
-                var importe = Validardecimal(textBox2.Text);
-                var gesorcompras = new GestorCompras();
-                gesorcompras.AgregarNuevaCompra(descripcion, importe);
-                MessageBox.Show("Compra insertada con exito");
+                var importe = ConfirmarCaptura.Importe(textBox2.Text, "Importe de compra");
+                if (!ConfirmarCaptura.Guardar(this, "Registrar compra",
+                    $"{descripcion}\n{importe.Detalle}")) return;
+
+                new GestorCompras().AgregarNuevaCompra(descripcion, importe.Valor);
+                LimpiarCampos();
+                MessageBox.Show("Compra registrada.");
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show(ex.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error inesperado: " + ex.Message + " ¡ESTUPID@!");
-            }
-            finally
-            {
-                LimpiarCampos();
+                MessageBox.Show("Error inesperado: " + ex.Message);
             }
         }
 
@@ -70,34 +70,12 @@ namespace MASCOSHOP
             }
             catch(Exception ex)
             {
-                MessageBox.Show("Error inesperado: " + ex.Message + " ¡ESTUPID@!");
+                MessageBox.Show("Error inesperado: " + ex.Message);
             }
             finally
             {
                 LimpiarCampos();
             }
-        }
-        private decimal Validardecimal(string cantidadString)
-        {
-            if (string.IsNullOrEmpty(cantidadString))
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad está vacía.");
-            }
-
-            if (!decimal.TryParse(cantidadString, out decimal decimalValidar))
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad '{cantidadString}' no es un número válido.");
-            }
-
-            if (decimalValidar <= 0)
-            {
-                throw new InvalidOperationException(
-                    $"La Cantidad '{cantidadString}' debe ser mayor a cero.");
-            }
-
-            return decimalValidar;
         }
         private string ValidarString(string cadena)
         {

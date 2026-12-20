@@ -10,9 +10,11 @@ namespace MASCOSHOP.Business
     internal class GestorRelacionCroquetaBulto
     {
         private readonly ConexionDB conexion;
-        public GestorRelacionCroquetaBulto()
+        public GestorRelacionCroquetaBulto() : this(new ConexionDB()) { }
+
+        internal GestorRelacionCroquetaBulto(ConexionDB conexion)
         {
-            conexion = new ConexionDB();
+            this.conexion = conexion;
         }
         public void ConvertirBultoACroquetas(ConexionDB db,
             Microsoft.Data.SqlClient.SqlTransaction tx, Inventario croqueta, decimal cantidad)
@@ -46,8 +48,7 @@ namespace MASCOSHOP.Business
             {
                 throw new InvalidOperationException("No se puede relacionar un producto con sí mismo.");
             }
-            if (kilosBulto <= 0 || kilosBulto > GestorVentas.MaximoDecimal || kilosBulto != GestorVentas.Redondear(kilosBulto))
-                throw new InvalidOperationException("Los kilos por bulto deben ser positivos y tener máximo dos decimales.");
+            CapturaDecimal.Cantidad(kilosBulto, "Kilos por bulto");
             var relacion = new RelacionCroquetaBulto
             {
                 IDCroqueta = iDCroqueta,

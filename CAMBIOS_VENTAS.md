@@ -7,6 +7,35 @@
 3. En SSMS seleccionar MASCOSHOP_Pruebas y aplicar en orden las migraciones de CSV, H01 y H02 descritas en la [guía de cancelación](CANCELACION_H01.md). La vista de ventas netas es necesaria para los reportes.
 4. Restaurar paquetes y recompilar. Ejecutar las pruebas aquí descritas y las de [alta de productos](ALTA_H04.md). Mantener separada la preparación de producción hasta su autorización.
 
+## B01 · Captura decimal y cantidades
+
+Referencia del 20 de diciembre de 2026. El contenido de `MASCOSHOP-v2` en `9bb5495` coincide con `master` en `a3dfc3e`. Los códigos H01, H05, H09 y H21 de este bloque pertenecen a la auditoría del 20 de diciembre. La carpeta histórica de pruebas conserva su nombre.
+
+### Operación en caja
+
+- **D01.** Escribir siempre punto decimal en caja y CSV, incluso si Windows usa coma. Se acepta `1.25`. Se rechazan `1,25`, `1,000.25`, espacios internos, exponentes y capturas con más de 28 dígitos. Las pantallas muestran un ejemplo y los errores indican el separador. Los importes se presentan con dos decimales.
+- **D02.** Se mantienen las centésimas y las fracciones actuales. En el alta la cantidad inicial sigue siendo entera. Cantidad de venta, entrada, cancelación y kilos por bulto deben ser positivos y representables exactamente con dos decimales. Se permite `0.010` porque equivale a `0.01`. Se rechaza `0.006` antes de iniciar la operación.
+- **Venta por importe.** Se cobra exactamente el monto tecleado en centavos. El cálculo de cantidad, costo y margen conserva el redondeo original. La pantalla anticipa cantidad y total al capturarlos. Si cambió el precio de venta desde la vista previa, se revierte la operación para que el operador revise la cifra nueva. El CSV sigue usando la tarifa vigente. No se modifican la agrupación de cancelaciones ni las fórmulas de corte.
+- **Precios y movimientos de caja.** Se mantiene el redondeo a centavos con puntos medios alejados de cero. Alta y edición utilizan la misma validación. Compra y precios deben quedar positivos. Los ajustes conservan su signo y admiten cero explícito. Se rechaza cualquier importe no nulo que se convertiría en cero y cualquier magnitud superior a `99999999.99`. Antes de guardar, el diálogo muestra el valor efectivo y el original si hubo redondeo. Elegir **No** conserva la captura sin escribir. También se confirma la cantidad de kilos por bulto.
+
+Con precio de venta de $90.00 por kilo y costo de $65.00, estos son los resultados por operación.
+
+| Captura | Cantidad descontada | Efectivo recibido | Ganancia |
+|---|---:|---:|---:|
+| Por importe de $10.00 | 0.11 kg | $10.00 | $2.85 |
+| Por importe de $100.00 | 1.11 kg | $100.00 | $27.85 |
+| Por cantidad de 2.50 kg | 2.50 kg | $225.00 | $62.50 |
+
+### Cambios técnicos y verificación
+
+`Business/CapturaDecimal.cs` concentra la lectura, la escala, el rango y el redondeo. `ConfirmarCaptura.cs` prepara el valor que revisa el operador. Los gestores vuelven a validar antes de llamar a SQL. Los parámetros de precios, compras, ajustes, kilos, inventario, ventas y cancelaciones comparten precisión 10 y escala 2. El cambio no necesita migración SQL ni corrige filas históricas. La actualización relativa de inventario conserva la transacción y verifica ambos incrementos contra la cantidad solicitada.
+
+1. Ejecutar `dotnet run --project Pruebas/H01/H01.csproj -c Release` en Windows para las pruebas sin SQL. T02, T03, T04, T09 y parte de T21 cubren el lector, los controles, los gestores y el redondeo.
+2. Ejecutar `.\Pruebas\H01\ProbarLocalDB.ps1` con SQL Server LocalDB. El script usa una instancia temporal de `MASCOSHOP_Pruebas`. T15 y T22 prueban concurrencia y cien intentos de 0.006 seguidos de una entrada de 0.01. T21, T33, T38 y T49 verifican persistencia, caja, CSV, márgenes negativos y reposición. Los ajustes usan una fila inicial sintética. El caso de la tabla vacía corresponde a B05.
+3. Para la comprobación visual, confirmar la conexión a `MASCOSHOP_Pruebas` antes de abrir la aplicación. Revisar en alta y edición que 19.995 muestre 20.00 y que desistir no escriba. Verificar que el botón de confirmar venta conserve el retorno al ID. Probar los ejemplos de la tabla y conciliar los cobros y sus cancelaciones en el corte.
+
+Para volver a la versión previa, detener las cajas, restaurar el ejecutable anterior y conciliar las operaciones del intervalo. La versión anterior vuelve a admitir entradas ambiguas. No recalcular saldos ni reescribir ventas históricas.
+
 ## Formato CSV
 
 ```csv
@@ -44,7 +73,7 @@ Cada venta correcta se confirma por separado. El log se crea antes de iniciar lo
 La entrada suma la cantidad a `Compra` y `Existencia` en un solo `UPDATE` por `ID`. La base usa los saldos vigentes al obtener el bloqueo. La entrada solo modifica esos dos valores y la fecha de modificación. Se mantienen `Compra_ini`, `Venta`, la fecha de alta y la separación entre recibir mercancía y registrar un gasto en caja.
 
 - Las entradas, ventas, conversiones y cancelaciones comparten `EnTransaccionInventario` y la verificación de una sola fila actualizada. Se retiraron los métodos que leían y reemplazaban saldos en conexiones distintas. Para ventas, conversiones y cancelaciones se conserva la lectura con `UPDLOCK, HOLDLOCK` hasta el fin de la transacción.
-- Se comprueban el ID, la cantidad positiva y la capacidad de los dos saldos. La entrada manual conserva la escala capturada hasta la suma y SQL Server almacena el resultado en `decimal(10,2)`. Usar hasta dos decimales. Si la conversión deja un incremento de cero o incrementos distintos, se cancela la operación completa. La conversión de bultos puede dejar `Compra` negativa. La existencia resultante debe ser no negativa.
+- Se comprueban el ID, la cantidad positiva y la capacidad de los dos saldos. B01 rechaza en negocio las cantidades que no caben exactamente en dos decimales. El UPDATE exige que tanto el incremento de Compra como el de Existencia coincidan con el parámetro decimal(10,2). La conversión de bultos puede dejar `Compra` negativa. La existencia resultante debe ser no negativa.
 - Se muestra éxito después de confirmar la transacción. Si la respuesta se pierde, verificar el saldo y los demás movimientos antes de repetir. El programa no reenvía la entrada.
 
 **Despliegue.** H03 no agrega objetos ni requiere migración SQL. Actualizar todas las cajas que escriben en la misma base antes de operar en paralelo. Un ejecutable anterior aún puede guardar un saldo desactualizado.

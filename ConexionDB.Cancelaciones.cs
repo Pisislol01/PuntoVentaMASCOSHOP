@@ -33,7 +33,7 @@ namespace MASCOSHOP
                 """, tx?.Connection ?? lectura, tx);
             cmd.Parameters.Add("@ID", SqlDbType.Int).Value = id;
             cmd.Parameters.Add("@Fecha", SqlDbType.Date).Value = fecha;
-            DecimalVenta(cmd, "@Cantidad", cantidad);
+            ParametroDecimal(cmd, "@Cantidad", cantidad);
             try
             {
                 return LeerFilasCancelacion(cmd);

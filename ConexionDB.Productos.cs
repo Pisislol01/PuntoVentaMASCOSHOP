@@ -45,8 +45,8 @@ namespace MASCOSHOP
                     cmd.Parameters.Add("@Subcategoria", SqlDbType.NVarChar, 255).Value = subcategoria;
                     cmd.Parameters.Add("@Nombre", SqlDbType.NVarChar, 255).Value = nombre;
                     cmd.Parameters.Add("@Cantidad", SqlDbType.Int).Value = cantidad;
-                    DecimalVenta(cmd, "@Compra", compra);
-                    DecimalVenta(cmd, "@Venta", venta);
+                    ParametroDecimal(cmd, "@Compra", compra);
+                    ParametroDecimal(cmd, "@Venta", venta);
                     using (var reader = cmd.ExecuteReader())
                     {
                         if (!reader.Read())

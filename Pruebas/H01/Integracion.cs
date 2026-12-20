@@ -57,6 +57,7 @@ internal static partial class Integracion
             ProbarAltas(db, cadena);
             ProbarLote(db, cadena);
             MedirCorte(db);
+            ProbarB01(db, cadena);
         }
 
         int id = Random.Shared.Next(100000000, 200000000);

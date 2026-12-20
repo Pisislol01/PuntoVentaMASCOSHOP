@@ -80,8 +80,8 @@ namespace MASCOSHOP
             // textBox2
             // 
             this.textBox2.Location = new System.Drawing.Point(162, 88);
-            this.textBox2.MaxLength = 9;
             this.textBox2.Name = "textBox2";
+            this.textBox2.PlaceholderText = "Ej. 1.25";
             this.textBox2.Size = new System.Drawing.Size(100, 23);
             this.textBox2.TabIndex = 2;
             this.textBox2.TextChanged += new System.EventHandler(this.textBox2_TextChanged);
@@ -89,8 +89,8 @@ namespace MASCOSHOP
             // textBox3
             // 
             this.textBox3.Location = new System.Drawing.Point(162, 134);
-            this.textBox3.MaxLength = 9;
             this.textBox3.Name = "textBox3";
+            this.textBox3.PlaceholderText = "Ej. 1.25";
             this.textBox3.Size = new System.Drawing.Size(100, 23);
             this.textBox3.TabIndex = 3;
             this.textBox3.TextChanged += new System.EventHandler(this.textBox3_TextChanged);

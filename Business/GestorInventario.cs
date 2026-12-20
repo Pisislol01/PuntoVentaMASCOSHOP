@@ -39,8 +39,7 @@ namespace MASCOSHOP.Business
         {
             if (idProducto <= 0)
                 throw new InvalidOperationException("El ID debe ser mayor a cero.");
-            if (cantidad <= 0 || cantidad > GestorVentas.MaximoDecimal)
-                throw new InvalidOperationException("La cantidad debe ser positiva y no exceder 99,999,999.99.");
+            CapturaDecimal.Cantidad(cantidad);
 
             conexion.EnTransaccionInventario(tx => conexion.SumarEntradaInventario(tx, idProducto, cantidad));
         }
@@ -49,7 +48,7 @@ namespace MASCOSHOP.Business
         {
             if (cantidad <= 0 || inventario.Venta < cantidad)
                 throw new InvalidOperationException("La venta acumulada en inventario no cubre la cancelación. Revise el saldo.");
-            if (inventario.Existencia + cantidad > GestorVentas.MaximoDecimal)
+            if (inventario.Existencia + cantidad > CapturaDecimal.MaximoDecimal)
                 throw new InvalidOperationException("La reposición excede la capacidad del inventario.");
 
             inventario.Venta -= cantidad;

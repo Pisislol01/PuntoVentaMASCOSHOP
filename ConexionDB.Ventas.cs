@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using MASCOSHOP.DTO;
+using MASCOSHOP.Business;
 
 namespace MASCOSHOP
 {
@@ -41,9 +42,9 @@ namespace MASCOSHOP
         private static SqlCommand ComandoVenta(SqlTransaction tx, string sql) =>
             new SqlCommand(sql, tx.Connection, tx);
 
-        private static void DecimalVenta(SqlCommand cmd, string nombre, decimal valor)
+        private static void ParametroDecimal(SqlCommand cmd, string nombre, decimal valor)
         {
-            if (Math.Abs(valor) > 99999999.99m || valor != Math.Round(valor, 2))
+            if (Math.Abs(valor) > CapturaDecimal.MaximoDecimal || valor != CapturaDecimal.Redondear(valor))
                 throw new InvalidOperationException($"{nombre} fuera del rango de DECIMAL(10,2).");
             var p = cmd.Parameters.Add(nombre, SqlDbType.Decimal);
             p.Precision = 10;
@@ -92,9 +93,9 @@ namespace MASCOSHOP
                 Venta = @Venta, Existencia = @Existencia, TimeStampUltimaModificacion = @Modificado
                 WHERE ID = @ID;
                 SELECT @@ROWCOUNT;");
-            DecimalVenta(cmd, "@Compra", inv.Compra);
-            DecimalVenta(cmd, "@Venta", inv.Venta);
-            DecimalVenta(cmd, "@Existencia", inv.Existencia);
+            ParametroDecimal(cmd, "@Compra", inv.Compra);
+            ParametroDecimal(cmd, "@Venta", inv.Venta);
+            ParametroDecimal(cmd, "@Existencia", inv.Existencia);
             EjecutarCambioInventario(cmd, inv.ID);
         }
 
@@ -114,14 +115,11 @@ namespace MASCOSHOP
                  )) AS nuevo(Compra, Existencia)
                  WHERE i.ID = @ID AND @Cantidad > 0
                    AND nuevo.Existencia >= 0 AND nuevo.Existencia > i.Existencia
-                   AND nuevo.Compra - i.Compra = nuevo.Existencia - i.Existencia;
+                   AND nuevo.Compra - i.Compra = @Cantidad
+                   AND nuevo.Existencia - i.Existencia = @Cantidad;
                 SELECT @@ROWCOUNT;
                 """);
-            // Conservar la escala capturada hasta la suma, como en la entrada manual anterior.
-            var p = cmd.Parameters.Add("@Cantidad", SqlDbType.Decimal);
-            p.Scale = Math.Max((byte)2, cantidad.Scale);
-            p.Precision = (byte)(8 + p.Scale);
-            p.Value = cantidad;
+            ParametroDecimal(cmd, "@Cantidad", cantidad);
             return EjecutarCambioInventario(cmd, id);
         }
 
@@ -141,9 +139,9 @@ namespace MASCOSHOP
                 (ID, Cantidad, Precio, Ganancia, Fecha, TimeStampUltimaModificacion)
                 VALUES (@ID, @Cantidad, @Precio, @Ganancia, @Fecha, @Modificado)");
             cmd.Parameters.Add("@ID", SqlDbType.Int).Value = venta.ID;
-            DecimalVenta(cmd, "@Cantidad", venta.Cantidad);
-            DecimalVenta(cmd, "@Precio", venta.Precio);
-            DecimalVenta(cmd, "@Ganancia", venta.Ganancia);
+            ParametroDecimal(cmd, "@Cantidad", venta.Cantidad);
+            ParametroDecimal(cmd, "@Precio", venta.Precio);
+            ParametroDecimal(cmd, "@Ganancia", venta.Ganancia);
             cmd.Parameters.Add("@Fecha", SqlDbType.Date).Value = venta.Fecha.Date;
             cmd.Parameters.Add("@Modificado", SqlDbType.DateTime).Value = DateTime.Now;
             if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("No se insertó la venta.");
