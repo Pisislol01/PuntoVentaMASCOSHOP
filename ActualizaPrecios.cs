@@ -29,8 +29,7 @@ namespace MASCOSHOP
                 textBox2.Text = productos.Producto;
                 var gestorPrecios = new GestorPrecios();
                 var precios = gestorPrecios.ObtenerPrecios(idProducto);
-                textBox3.Text = CapturaDecimal.Texto(precios.PrecioCompra);
-                textBox4.Text = CapturaDecimal.Texto(precios.PrecioVenta);
+                MostrarPrecios(precios);
             }
             catch (InvalidOperationException ex)
             {
@@ -47,6 +46,12 @@ namespace MASCOSHOP
                     LimpiarCampos();
                 }
             }
+        }
+
+        internal void MostrarPrecios(Precios precios)
+        {
+            textBox3.Text = FormatoNumerico.Moneda(precios.PrecioCompra);
+            textBox4.Text = FormatoNumerico.Moneda(precios.PrecioVenta);
         }
 
         private void textBox6_TextChanged(object sender, EventArgs e)

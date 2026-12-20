@@ -3,6 +3,15 @@ using System;
 
 namespace MASCOSHOP.Business
 {
+    // El log CSV conserva el mensaje original. La caja puede presentar las cifras por separado.
+    internal sealed class InventarioInsuficienteException(int id, decimal disponible, decimal solicitado)
+        : InvalidOperationException($"Inventario insuficiente (ID={id}, disponible={disponible}, solicitado={solicitado}).")
+    {
+        internal int IdProducto { get; } = id;
+        internal decimal Disponible { get; } = disponible;
+        internal decimal Solicitado { get; } = solicitado;
+    }
+
     internal class GestorInventario
     {
         private readonly ConexionDB conexion;
@@ -25,7 +34,7 @@ namespace MASCOSHOP.Business
                 gestor.ConvertirBultoACroquetas(db, tx, inventario, cantidad);
             }
             if (inventario.Existencia < cantidad)
-                throw new InvalidOperationException($"Inventario insuficiente (ID={idProducto}, disponible={inventario.Existencia}, solicitado={cantidad}).");
+                throw new InventarioInsuficienteException(idProducto, inventario.Existencia, cantidad);
             return inventario;
         }
         public void ActualizarInventarioVenta(ConexionDB db,

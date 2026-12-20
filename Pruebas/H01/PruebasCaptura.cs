@@ -4,6 +4,7 @@ using System.Windows.Forms;
 using MASCOSHOP.Business;
 using MASCOSHOP.DTO;
 using static MASCOSHOP.Business.CapturaDecimal;
+using static MASCOSHOP.FormatoNumerico;
 using static MASCOSHOP.Pruebas.H01.Program;
 
 namespace MASCOSHOP.Pruebas.H01;
@@ -23,6 +24,7 @@ internal static class PruebasCaptura
                 foreach (string texto in new[] { "1,25", "1,250.00", "1.250,00", "1 250", "1e2", "1.2.3", "1\0",
                     "1.0000000000000000000000000000001", "" })
                     Rechazar(() => Leer(texto, "Cantidad"), "punto decimal", $"B01 T03 {idioma} formato inválido");
+                Comprobar(Moneda(1234567.80m) == "$1,234,567.80", $"Formato {idioma} miles y centavos en importes");
                 var precio = ConfirmarCaptura.Importe("19.995", "Precio de venta");
                 Comprobar(precio.Valor == 20 && precio.Detalle.Contains("$20.00") && precio.Detalle.Contains("19.995"),
                     $"B01 T21 {idioma} se ven el original y el precio efectivo");

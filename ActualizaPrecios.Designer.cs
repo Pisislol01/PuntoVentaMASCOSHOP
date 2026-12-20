@@ -84,7 +84,8 @@ namespace MASCOSHOP
             this.textBox3.Enabled = false;
             this.textBox3.Location = new System.Drawing.Point(165, 94);
             this.textBox3.Name = "textBox3";
-            this.textBox3.Size = new System.Drawing.Size(76, 23);
+            this.textBox3.Size = new System.Drawing.Size(157, 23);
+            this.textBox3.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.textBox3.TabIndex = 9;
             // 
             // textBox4
@@ -92,7 +93,8 @@ namespace MASCOSHOP
             this.textBox4.Enabled = false;
             this.textBox4.Location = new System.Drawing.Point(165, 138);
             this.textBox4.Name = "textBox4";
-            this.textBox4.Size = new System.Drawing.Size(76, 23);
+            this.textBox4.Size = new System.Drawing.Size(157, 23);
+            this.textBox4.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.textBox4.TabIndex = 10;
             // 
             // label3
@@ -136,7 +138,7 @@ namespace MASCOSHOP
             this.textBox5.Location = new System.Drawing.Point(165, 207);
             this.textBox5.Name = "textBox5";
             this.textBox5.PlaceholderText = "Ej. 1.25";
-            this.textBox5.Size = new System.Drawing.Size(76, 23);
+            this.textBox5.Size = new System.Drawing.Size(157, 23);
             this.textBox5.TabIndex = 2;
             this.textBox5.TextChanged += new System.EventHandler(this.textBox5_TextChanged);
             // 
@@ -145,7 +147,7 @@ namespace MASCOSHOP
             this.textBox6.Location = new System.Drawing.Point(165, 251);
             this.textBox6.Name = "textBox6";
             this.textBox6.PlaceholderText = "Ej. 1.25";
-            this.textBox6.Size = new System.Drawing.Size(76, 23);
+            this.textBox6.Size = new System.Drawing.Size(157, 23);
             this.textBox6.TabIndex = 3;
             this.textBox6.TextChanged += new System.EventHandler(this.textBox6_TextChanged);
             // 

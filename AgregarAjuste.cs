@@ -15,7 +15,14 @@ namespace MASCOSHOP
         public AgregarAjuste()
         {
             InitializeComponent();
-            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
+            dataGridView1.ColumnCount = 5;
+            dataGridView1.Columns[0].HeaderText = "ID";
+            dataGridView1.Columns[1].HeaderText = "Descripcion";
+            dataGridView1.Columns[2].HeaderText = "Precio de Venta";
+            dataGridView1.Columns[2].ComoImporte();
+            dataGridView1.Columns[3].HeaderText = "Precio de Ganancia";
+            dataGridView1.Columns[3].ComoImporte();
+            dataGridView1.Columns[4].HeaderText = "Fecha";
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
@@ -58,15 +65,7 @@ namespace MASCOSHOP
         {
             try
             {
-                dataGridView1.Columns.Clear();
                 dataGridView1.Rows.Clear();
-
-                dataGridView1.ColumnCount = 5;
-                dataGridView1.Columns[0].HeaderText = "ID";
-                dataGridView1.Columns[1].HeaderText = "Descripcion";
-                dataGridView1.Columns[2].HeaderText = "Precio de Venta";
-                dataGridView1.Columns[3].HeaderText = "Precio de Ganancia";
-                dataGridView1.Columns[4].HeaderText = "Fecha";
 
                 var gestorAjustes = new GestorAjustes();
                 var totalAjustes = gestorAjustes.ObtenerAjustes();

@@ -38,7 +38,7 @@ internal static class CapturaDecimal
     internal static decimal Dinero(decimal valor, string campo, bool esAjuste = false)
     {
         if (Math.Abs(valor) > MaximoDecimal)
-            throw new InvalidOperationException($"{campo} fuera de rango. El máximo absoluto es 99999999.99.");
+            throw new InvalidOperationException($"{campo} fuera de rango. El máximo absoluto es {FormatoNumerico.Moneda(MaximoDecimal)}.");
         if (!esAjuste && valor <= 0)
             throw new InvalidOperationException($"{campo} debe ser mayor que cero.");
         decimal final = Redondear(valor);
@@ -46,7 +46,4 @@ internal static class CapturaDecimal
             throw new InvalidOperationException($"{campo} quedaría en cero al redondear a centavos.");
         return final;
     }
-
-    internal static string Texto(decimal valor) => valor.ToString("0.00", CultureInfo.InvariantCulture);
-    internal static string Moneda(decimal valor) => "$" + Texto(valor);
 }

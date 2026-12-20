@@ -14,7 +14,15 @@ namespace MASCOSHOP
         public BuscarProducto()
         {
             InitializeComponent();
-            dataGridView1.DefaultCellStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
+            dataGridView1.ColumnCount = 6;
+            dataGridView1.Columns[0].HeaderText = "ID";
+            dataGridView1.Columns[1].HeaderText = "Categoría";
+            dataGridView1.Columns[2].HeaderText = "Subcategoría";
+            dataGridView1.Columns[3].HeaderText = "Producto";
+            dataGridView1.Columns[4].HeaderText = "Precio Venta";
+            dataGridView1.Columns[4].ComoImporte();
+            dataGridView1.Columns[5].HeaderText = "Existencia";
+            dataGridView1.Columns[5].ComoCantidad();
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -31,15 +39,6 @@ namespace MASCOSHOP
                 var listaProductos = gestorProductos.RegresarProductoBuscarPorNombre(cadenaBuscar);
 
                 dataGridView1.Rows.Clear();
-                dataGridView1.Columns.Clear();
-                dataGridView1.ColumnCount = 6;
-                dataGridView1.Columns[0].HeaderText = "ID";
-                dataGridView1.Columns[1].HeaderText = "Categoría";
-                dataGridView1.Columns[2].HeaderText = "Subcategoría";
-                dataGridView1.Columns[3].HeaderText = "Producto";
-                dataGridView1.Columns[4].HeaderText = "Precio Venta";
-                dataGridView1.Columns[5].HeaderText = "Existencia";
-
                 foreach (var p in listaProductos)
                 {
                     dataGridView1.Rows.Add(p.ID, p.Categoria, p.Subcategoria, p.Producto, p.PrecioVenta, p.Existencia);

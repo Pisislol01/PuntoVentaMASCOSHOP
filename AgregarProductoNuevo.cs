@@ -21,7 +21,7 @@ namespace MASCOSHOP
                 var compra = ConfirmarCaptura.Importe(textBox5.Text, "Precio de compra");
                 var venta = ConfirmarCaptura.Importe(textBox6.Text, "Precio de venta");
                 if (!ConfirmarCaptura.Guardar(this, "Alta de producto",
-                    $"{textBox3.Text} · Cantidad inicial {cantidad}\n{compra.Detalle}\n{venta.Detalle}")) return;
+                    $"{textBox3.Text} · Cantidad inicial {FormatoNumerico.Entero(cantidad)}\n{compra.Detalle}\n{venta.Detalle}")) return;
 
                 int id = new GestorProductos().DarDeAlta(comboBox1.Text, comboBox2.Text,
                     textBox3.Text, cantidad, compra.Valor, venta.Valor);
